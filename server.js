@@ -28133,6 +28133,10 @@ var ChapterJob = class {
         if (next.error || !next.state) throw new RemoteGone(next.error?.message);
         view = next;
         apply(next.state);
+        const st = next.state;
+        const answered = st.tiles.filter((x) => x.status === "done" || x.status === "skipped").length;
+        const talk = st.regions.some((r) => r.kind !== "watermark" && r.translation.trim() !== "");
+        if ((view.prompt ?? 0) < 4 && !talk && st.tiles.length > 0 && answered >= Math.min(st.tiles.length, Math.max(6, st.tiles.length * 0.3))) throw new RemoteGone("english only");
       } catch (e) {
         if (this.cancelled) return true;
         if (e instanceof RemoteGone || ++misses >= 4) {
@@ -29174,6 +29178,22 @@ var ChapterJob = class {
           region = again;
         }
       }
+      const most = largestOriginalSize(t, region.font);
+      if (most > 0 && region.lines.length && region.fontSize > most * 2 && !decorativeKind) {
+        const ink = /^#[0-9a-f]{6}$/i.test(t.color ?? "") ? t.color : refined.textColor;
+        const paper = colorDistance(fromHex(ink), fromHex(refined.bgColor)) < 120 ? refined.textColor : refined.bgColor;
+        const size = Math.max(most, minFontPx);
+        const ink1 = size * visualEm(region.font, t.uppercase);
+        const byBox = { ...byModelBox(refined, ink1), lineInkHeight: ink1, rimThickness: void 0, linePitch: 0, lineCount: 1, lineWidths: [], confident: false, enclosed: false, textColor: ink, bgColor: paper, strokeColor: void 0 };
+        const again = plan(byBox);
+        if (again.lines.length && again.fontSize <= Math.max(most * 2, minFontPx * 1.2)) {
+          refined = byBox;
+          region = again;
+        } else {
+          this.dropReason = "texte d\xE9mesur\xE9";
+          return null;
+        }
+      }
       if (outOfZone(refined, region)) {
         this.dropReason = "texte hors zone";
         return null;
@@ -29306,6 +29326,23 @@ function artUnder(img, rect, colors, text) {
     }
   }
   return n ? art / n : 0;
+}
+var WIDE = /[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+function largestOriginalSize(t, font) {
+  const text = t.en.trim();
+  if (!text || t.box.w < 4 || t.box.h < 4) return 0;
+  let narrow = "";
+  let wide = 0;
+  for (const ch of text) {
+    if (WIDE.test(ch)) wide++;
+    else narrow += ch;
+  }
+  const em = measureText(t.uppercase ? narrow.toUpperCase() : narrow, font, 1) + wide;
+  if (em <= 0) return 0;
+  const glyphs = visualEm(font, t.uppercase);
+  let best = 0;
+  for (let n = 1; n <= 40; n++) best = Math.max(best, Math.min(t.box.w * n / em, t.box.h / ((n - 1) * 1.15 + glyphs)));
+  return best;
 }
 
 // src/imageOps.ts
