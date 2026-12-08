@@ -6,10 +6,33 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
+      SUWAYOMI_URL: http://suwayomi:4567
     volumes:
       - bulle-data:/data
     expose:
       - "8080"
+    depends_on:
+      - suwayomi
+
+  # The catalogue ("Rechercher un manga"): Tachiyomi's extensions, run on the server. Only Bulle
+  # talks to it: no port published.
+  suwayomi:
+    image: ghcr.io/suwayomi/suwayomi-server:stable
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx512m
+      # FlareSolverr (sites behind Cloudflare) only where install.sh found memory enough for it.
+      FLARESOLVERR_ENABLED: "${FLARESOLVERR_ENABLED:-false}"
+      FLARESOLVERR_URL: http://flaresolverr:8191
+    volumes:
+      - suwayomi-data:/home/suwayomi/.local/share/Tachidesk
+
+  # A browser that passes Cloudflare's check for Suwayomi; started with COMPOSE_PROFILES=cloudflare.
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+    profiles:
+      - cloudflare
 
   caddy:
     image: caddy:2
@@ -29,3 +52,4 @@ volumes:
   bulle-data:
   caddy-data:
   caddy-config:
+  suwayomi-data:

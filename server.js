@@ -242,9 +242,9 @@ var init_values = __esm({
       }
       return n;
     };
-    safeJSON = (text) => {
+    safeJSON = (text2) => {
       try {
-        return JSON.parse(text);
+        return JSON.parse(text2);
       } catch (err) {
         return void 0;
       }
@@ -975,12 +975,12 @@ function requireSecureTokenEndpoint(baseURL) {
   throw new WorkloadIdentityError(`Refusing to send credential over non-https token endpoint "${baseURL}"`);
 }
 async function parseTokenResponse(resp, requestId) {
-  const text = await readLimitedText(resp);
+  const text2 = await readLimitedText(resp);
   let data;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text2);
   } catch {
-    throw new WorkloadIdentityError(`Token endpoint returned non-JSON response (status ${resp.status})`, resp.status, redactSensitive(text), requestId);
+    throw new WorkloadIdentityError(`Token endpoint returned non-JSON response (status ${resp.status})`, resp.status, redactSensitive(text2), requestId);
   }
   if (!data.access_token) {
     throw new WorkloadIdentityError(`Token endpoint response missing access_token: ${JSON.stringify(redactSensitive(data))}`, resp.status, redactSensitive(data), requestId);
@@ -1674,8 +1674,8 @@ function oidcFederationProvider(config) {
     }
     const requestId = resp.headers.get("Request-Id");
     if (!resp.ok) {
-      const text = await resp.text().catch(() => "");
-      const redacted = redactSensitive(text);
+      const text2 = await resp.text().catch(() => "");
+      const redacted = redactSensitive(text2);
       let hint = "";
       if (resp.status === 401) {
         const hintMiddle = config.workspaceId ? "" : "If your federation rule is scoped to multiple workspaces, set the ANTHROPIC_WORKSPACE_ID environment variable, the 'workspace_id' config key, or the `workspaceId` option. ";
@@ -1754,8 +1754,8 @@ function userOAuthProvider(config) {
     }
     const requestId = resp.headers.get("Request-Id");
     if (!resp.ok) {
-      const text = await resp.text().catch(() => "");
-      throw new WorkloadIdentityError(`User OAuth refresh failed (HTTP ${resp.status}): ${redactSensitive(text)}`, resp.status, redactSensitive(text), requestId);
+      const text2 = await resp.text().catch(() => "");
+      throw new WorkloadIdentityError(`User OAuth refresh failed (HTTP ${resp.status}): ${redactSensitive(text2)}`, resp.status, redactSensitive(text2), requestId);
     }
     const data = await parseTokenResponse(resp, requestId);
     const expiresIn = Number(data.expires_in);
@@ -2282,8 +2282,8 @@ async function defaultParseResponse(client, props) {
       const json = await response.json();
       return addResponseIDs(json, response);
     }
-    const text = await response.text();
-    return text;
+    const text2 = await response.text();
+    return text2;
   })().finally(() => {
     if (!props.options.stream && !props.options.__binaryResponse) {
       releaseRequestSignal(props.controller);
@@ -5836,13 +5836,13 @@ var require_timing_safe_equal = __commonJS({
   "../node_modules/standardwebhooks/dist/timing_safe_equal.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.timingSafeEqual = timingSafeEqual2;
+    exports2.timingSafeEqual = timingSafeEqual3;
     function assert(expr, msg = "") {
       if (!expr) {
         throw new Error(msg);
       }
     }
-    function timingSafeEqual2(a, b) {
+    function timingSafeEqual3(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
@@ -6546,11 +6546,11 @@ var init_ToolError = __esm({
 });
 
 // ../node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs
-function wellFormed(text) {
-  return text.replace(LONE_SURROGATE_RE, "\uFFFD");
+function wellFormed(text2) {
+  return text2.replace(LONE_SURROGATE_RE, "\uFFFD");
 }
-function oneLine(text, limit2 = FIELD_MAX) {
-  return cutPoints(wellFormed(text).replace(CONTROL_RE, " ").trim(), limit2);
+function oneLine(text2, limit2 = FIELD_MAX) {
+  return cutPoints(wellFormed(text2).replace(CONTROL_RE, " ").trim(), limit2);
 }
 function logSafe(name2) {
   return oneLine(name2, LOG_MAX);
@@ -6564,18 +6564,18 @@ function thrownErrorText(e) {
 function errorText(error) {
   return cutPoints(wellFormed(thrownErrorText(error)), FIELD_MAX);
 }
-function cutPoints(text, limit2) {
-  if (text.length <= limit2)
-    return text;
+function cutPoints(text2, limit2) {
+  if (text2.length <= limit2)
+    return text2;
   let end = 0;
   let points = 0;
-  for (const ch of text) {
+  for (const ch of text2) {
     if (points === limit2)
       break;
     points += 1;
     end += ch.length;
   }
-  return text.slice(0, end);
+  return text2.slice(0, end);
 }
 function errorTextContent(content) {
   if (typeof content === "string")
@@ -8971,15 +8971,15 @@ function betaEditTool(ctx) {
           throw e;
         throw new ToolError(`edit: ${fsErrorMessage(e, file_path)}`);
       }
-      const count = data.split(old_string).length - 1;
-      if (count === 0)
+      const count2 = data.split(old_string).length - 1;
+      if (count2 === 0)
         throw new ToolError(`edit: old_string not found in ${file_path}`);
       let updated;
       if (replace_all) {
         updated = data.split(old_string).join(new_string);
       } else {
-        if (count > 1)
-          throw new ToolError(`edit: old_string appears ${count} times in ${file_path} (must be unique)`);
+        if (count2 > 1)
+          throw new ToolError(`edit: old_string appears ${count2} times in ${file_path} (must be unique)`);
         updated = data.replace(old_string, () => new_string);
       }
       try {
@@ -8987,7 +8987,7 @@ function betaEditTool(ctx) {
       } catch (e) {
         throw new ToolError(`edit: write: ${fsErrorMessage(e, file_path)}`);
       }
-      return `edited ${file_path} (${replace_all ? count : 1} replacement(s))`;
+      return `edited ${file_path} (${replace_all ? count2 : 1} replacement(s))`;
     }
   });
 }
@@ -20935,7 +20935,7 @@ __export(main_exports, {
   VERSION: () => VERSION2
 });
 module.exports = __toCommonJS(main_exports);
-var import_node_crypto3 = require("node:crypto");
+var import_node_crypto4 = require("node:crypto");
 var import_node_http = require("node:http");
 var import_node_zlib = require("node:zlib");
 
@@ -21036,6 +21036,364 @@ function costUsd(model, usage, fast = false, refusalCategory, batch = false) {
   return total;
 }
 
+// src/catalog.ts
+var import_node_crypto = require("node:crypto");
+var DEFAULT_REPOS = ["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"];
+var DEFAULT_EXTENSIONS = ["all.mangadex", "fr.scanmanga", "fr.sushiscan", "fr.japscan", "fr.mangasoriginesfr", "fr.poseidonscans", "en.asurascans"];
+var SEARCH_MS = 2e4;
+var FETCH_MS = 3e4;
+var CHAPTERS_TTL = 10 * 6e4;
+var PAGES_TTL = 60 * 6e4;
+var CatalogError = class extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.name = "CatalogError";
+  }
+};
+var UNAVAILABLE = "Le catalogue n\u2019est pas disponible sur ce serveur pour l\u2019instant (Suwayomi ne r\xE9pond pas). R\xE9essaie dans quelques minutes.";
+var NOT_FOUND = "Introuvable dans le catalogue : refais la recherche.";
+function rawMessage(m) {
+  const line = m.split(/\r?\n/)[0];
+  const i = line.indexOf(") : ");
+  return (i >= 0 ? line.slice(i + 4) : line).trim();
+}
+function sourceError(raw) {
+  if (/cloudflare|cf_clearance|captcha|just a moment/i.test(raw)) {
+    return new CatalogError(502, "source", "Ce site est prot\xE9g\xE9 par Cloudflare et refuse le serveur pour l\u2019instant. Essaie une autre source.");
+  }
+  if (/collection is empty|wrongly returned a null/i.test(raw)) return new CatalogError(404, "not_found", NOT_FOUND);
+  if (/timeout|timed out/i.test(raw)) return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.");
+  return new CatalogError(502, "source", "Ce site ne r\xE9pond pas correctement pour l\u2019instant. Essaie une autre source.");
+}
+var STATUS = {
+  ONGOING: "En cours",
+  COMPLETED: "Termin\xE9",
+  PUBLISHING_FINISHED: "Publication termin\xE9e",
+  LICENSED: "Licenci\xE9",
+  CANCELLED: "Abandonn\xE9",
+  ON_HIATUS: "En pause"
+};
+var LANG_RANK = { fr: 0, en: 1, all: 2 };
+function imageType(b) {
+  if (b[0] === 255 && b[1] === 216) return "image/jpeg";
+  if (b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71) return "image/png";
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  if (b.subarray(0, 3).toString("latin1") === "GIF") return "image/gif";
+  if (b.subarray(4, 12).toString("latin1").startsWith("ftypavi")) return "image/avif";
+  return "application/octet-stream";
+}
+var Ttl = class {
+  constructor(ms, max = 500) {
+    this.ms = ms;
+    this.max = max;
+  }
+  map = /* @__PURE__ */ new Map();
+  get(k) {
+    const x = this.map.get(k);
+    if (!x) return void 0;
+    if (Date.now() - x.at > this.ms) {
+      this.map.delete(k);
+      return void 0;
+    }
+    return x.v;
+  }
+  set(k, v) {
+    this.map.delete(k);
+    this.map.set(k, { at: Date.now(), v });
+    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value);
+  }
+};
+var Catalog = class {
+  constructor(opts) {
+    this.opts = opts;
+    this.fetch = opts.fetch ?? fetch;
+    this.log = opts.log ?? ((m) => console.log(m));
+  }
+  fetch;
+  log;
+  chapters = new Ttl(CHAPTERS_TTL);
+  pages = new Ttl(PAGES_TTL, 2e3);
+  stopped = false;
+  // ---- signed links ----
+  sign(path4) {
+    return (0, import_node_crypto.createHmac)("sha256", this.opts.token).update(path4).digest("base64url").slice(0, 22);
+  }
+  verify(path4, sig) {
+    if (!sig) return false;
+    const want = Buffer.from(this.sign(path4));
+    const got = Buffer.from(sig);
+    return got.length === want.length && (0, import_node_crypto.timingSafeEqual)(got, want);
+  }
+  link(ctx, path4) {
+    return `${ctx.base}${path4}?s=${this.sign(path4)}`;
+  }
+  chapterLink = (ctx, chapterId) => this.link(ctx, `/v1/catalog/chapters/${chapterId}`);
+  coverLink = (ctx, mangaId) => this.link(ctx, `/v1/catalog/covers/${mangaId}`);
+  pageLink = (ctx, chapterId, i) => this.link(ctx, `/v1/catalog/pages/${chapterId}/${i}`);
+  // ---- Suwayomi ----
+  async gql(query, variables = {}, ms = FETCH_MS) {
+    let res;
+    try {
+      res = await this.fetch(`${this.opts.url}/api/graphql`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(ms)
+      });
+    } catch (e) {
+      throw this.networkError(e);
+    }
+    if (!res.ok) throw new CatalogError(503, "unavailable", UNAVAILABLE);
+    const body = await res.json().catch(() => null);
+    if (!body) throw new CatalogError(503, "unavailable", UNAVAILABLE);
+    if (body.errors?.length) {
+      const raw = rawMessage(body.errors[0].message);
+      this.log(`catalogue: ${raw}`);
+      throw sourceError(raw);
+    }
+    return body.data;
+  }
+  /** A Suwayomi image (page, thumbnail), as its bytes. */
+  async image(path4) {
+    let res;
+    try {
+      res = await this.fetch(`${this.opts.url}${path4}`, { signal: AbortSignal.timeout(FETCH_MS) });
+    } catch (e) {
+      throw this.networkError(e);
+    }
+    if (res.status === 404) throw new CatalogError(404, "not_found", "Image introuvable.");
+    if (!res.ok) {
+      this.log(`catalogue: ${path4} \u2192 HTTP ${res.status}`);
+      throw new CatalogError(502, "source", "Le site n\u2019a pas donn\xE9 cette image. R\xE9essaie dans un moment.");
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+  /** Our own call ran out of time: the site is slow; anything else: Suwayomi is not there. */
+  networkError(e) {
+    if (e?.name === "TimeoutError" || e?.name === "AbortError") {
+      return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.");
+    }
+    return new CatalogError(503, "unavailable", UNAVAILABLE);
+  }
+  // ---- first start: extension list and extensions ----
+  /** In the background until Suwayomi answers and the extensions are there; again once a day (updates). */
+  start() {
+    let busy = false;
+    const run = async () => {
+      if (busy) return;
+      busy = true;
+      let wait = 5e3;
+      while (!this.stopped) {
+        try {
+          await this.bootstrap();
+          break;
+        } catch (e) {
+          this.log(`catalogue: pas encore pr\xEAt (${e.message})`);
+          await new Promise((r) => setTimeout(r, wait));
+          wait = Math.min(wait * 2, 5 * 6e4);
+        }
+      }
+      busy = false;
+    };
+    void run();
+    setInterval(() => void run(), 24 * 36e5);
+  }
+  stop() {
+    this.stopped = true;
+  }
+  async bootstrap() {
+    await this.gql("{ aboutServer { version } }", {}, 1e4);
+    const repos = this.opts.repos?.length ? this.opts.repos : DEFAULT_REPOS;
+    const { settings } = await this.gql("{ settings { extensionRepos } }");
+    const known = settings.extensionRepos ?? [];
+    if (repos.some((r) => !known.includes(r))) {
+      await this.gql("mutation($repos: [String!]!) { setSettings(input: { settings: { extensionRepos: $repos } }) { clientMutationId } }", { repos: [.../* @__PURE__ */ new Set([...known, ...repos])] });
+    }
+    const { fetchExtensions } = await this.gql(
+      "mutation { fetchExtensions(input: {}) { extensions { pkgName isInstalled hasUpdate } } }",
+      {},
+      18e4
+    );
+    const all = fetchExtensions.extensions;
+    for (const want of this.wanted()) {
+      const ext = all.find((e) => e.pkgName === want || e.pkgName.endsWith(`.${want}`));
+      if (!ext) {
+        this.log(`catalogue: extension ${want} absente du d\xE9p\xF4t, ignor\xE9e`);
+        continue;
+      }
+      if (ext.isInstalled && !ext.hasUpdate) continue;
+      const patch = ext.isInstalled ? { update: true } : { install: true };
+      try {
+        await this.gql("mutation($id: String!, $patch: UpdateExtensionPatchInput!) { updateExtension(input: { id: $id, patch: $patch }) { extension { isInstalled } } }", { id: ext.pkgName, patch }, 12e4);
+        this.log(`catalogue: ${ext.pkgName} ${ext.isInstalled ? "mise \xE0 jour" : "install\xE9e"}`);
+      } catch (e) {
+        this.log(`catalogue: ${ext.pkgName} non install\xE9e (${e.message})`);
+      }
+    }
+  }
+  // ---- routes ----
+  /** Answers a /v1/catalog/ request; errors become { error: { message, code } }. */
+  async handle(path4, query, ctx) {
+    try {
+      return await this.route(path4, query, ctx);
+    } catch (e) {
+      if (e instanceof CatalogError) return { status: e.status, json: { error: { message: e.message, code: e.code } } };
+      throw e;
+    }
+  }
+  async route(path4, query, ctx) {
+    const signed = path4.match(/^\/v1\/catalog\/(?:chapters\/(\d+)|pages\/(\d+)\/(\d+)|covers\/(\d+))$/);
+    if (signed) {
+      if (!ctx.bearer && !this.verify(path4, query.get("s"))) throw new CatalogError(401, "auth", "Lien du catalogue non valable : refais la recherche.");
+      if (signed[1]) return { status: 200, json: await this.chapter(Number(signed[1]), ctx) };
+      if (signed[2]) return this.picture(await this.pagePath(Number(signed[2]), Number(signed[3])));
+      return this.picture(`/api/v1/manga/${Number(signed[4])}/thumbnail`);
+    }
+    if (!ctx.bearer) throw new CatalogError(401, "auth", "Code du serveur incorrect.");
+    if (path4 === "/v1/catalog/sources") return { status: 200, json: { sources: await this.sources() } };
+    if (path4 === "/v1/catalog/search") {
+      const source = query.get("source") ?? "";
+      const q = (query.get("q") ?? "").trim();
+      if (!/^\d+$/.test(source) || !q) throw new CatalogError(400, "bad_request", "Choisis une source et \xE9cris un titre \xE0 chercher.");
+      return { status: 200, json: { results: await this.search(source, q, ctx) } };
+    }
+    const m = path4.match(/^\/v1\/catalog\/manga\/(\d+)$/);
+    if (m) return { status: 200, json: await this.manga(Number(m[1]), ctx) };
+    throw new CatalogError(404, "not_found", "Introuvable");
+  }
+  async picture(path4) {
+    const body = await this.image(path4);
+    return { status: 200, body, type: imageType(body), cache: "private, max-age=86400" };
+  }
+  /** The wanted extensions' order (MangaDex first: no Cloudflare); others after. */
+  rank(s) {
+    const pkg = s.extension?.pkgName ?? "";
+    const i = this.wanted().findIndex((w) => pkg === w || pkg.endsWith(`.${w}`));
+    return i < 0 ? 999 : i;
+  }
+  wanted() {
+    return this.opts.extensions?.length ? this.opts.extensions : DEFAULT_EXTENSIONS;
+  }
+  /** Installed sources in French or English (an extension's "all" source only when it has neither). */
+  async sources() {
+    const { sources } = await this.gql("{ sources { nodes { id name lang extension { pkgName } } } }");
+    const nodes = sources.nodes.filter((s) => s.id !== "0");
+    const perLang = new Set(nodes.filter((s) => s.lang === "fr" || s.lang === "en").map((s) => s.extension?.pkgName));
+    return nodes.filter((s) => s.lang === "fr" || s.lang === "en" || s.lang === "all" && !perLang.has(s.extension?.pkgName)).sort((a, b) => LANG_RANK[a.lang] - LANG_RANK[b.lang] || this.rank(a) - this.rank(b) || a.name.localeCompare(b.name)).map((s) => ({ id: s.id, name: s.name, lang: s.lang }));
+  }
+  async search(source, q, ctx) {
+    const { fetchSourceManga } = await this.gql(
+      "mutation($source: LongString!, $q: String) { fetchSourceManga(input: { source: $source, type: SEARCH, page: 1, query: $q }) { hasNextPage mangas { id title thumbnailUrl } } }",
+      { source, q },
+      SEARCH_MS
+    );
+    return fetchSourceManga.mangas.map((m) => ({ mangaId: m.id, title: m.title, cover: m.thumbnailUrl ? this.coverLink(ctx, m.id) : null }));
+  }
+  async manga(mangaId, ctx) {
+    const fields = "title description author genre status thumbnailUrl realUrl source { id name lang }";
+    let manga;
+    try {
+      manga = (await this.gql(`mutation($id: Int!) { fetchManga(input: { id: $id }) { manga { ${fields} } } }`, { id: mangaId })).fetchManga.manga;
+    } catch (e) {
+      if (!(e instanceof CatalogError) || e.code !== "source") throw e;
+      manga = (await this.gql(`query($id: Int!) { manga(id: $id) { ${fields} } }`, { id: mangaId })).manga;
+    }
+    let chapters = [];
+    try {
+      chapters = await this.chapterList(mangaId);
+    } catch (e) {
+      if (!(e instanceof CatalogError) || e.code !== "source") throw e;
+    }
+    return {
+      manga: {
+        mangaId,
+        title: manga.title,
+        cover: manga.thumbnailUrl ? this.coverLink(ctx, mangaId) : null,
+        description: manga.description || null,
+        author: manga.author || null,
+        genres: manga.genre ?? [],
+        status: STATUS[manga.status] ?? null,
+        sourceId: manga.source?.id ?? null,
+        sourceName: manga.source?.name ?? null,
+        lang: manga.source?.lang ?? null,
+        siteUrl: manga.realUrl || null,
+        ...chapters.length ? {} : { noChapters: true }
+      },
+      chapters: chapters.map((c) => ({
+        chapterId: c.id,
+        name: c.name,
+        number: c.chapterNumber,
+        uploadedAt: Number(c.uploadDate) > 0 ? Number(c.uploadDate) : null,
+        url: this.chapterLink(ctx, c.id)
+      }))
+    };
+  }
+  /** The chapters from the site (kept 10 minutes), newest first. */
+  async chapterList(mangaId) {
+    const known = this.chapters.get(String(mangaId));
+    if (known) return known;
+    const { fetchChapters } = await this.gql(
+      "mutation($id: Int!) { fetchChapters(input: { mangaId: $id }) { chapters { id name chapterNumber uploadDate sourceOrder } } }",
+      { id: mangaId },
+      FETCH_MS
+    );
+    const list = [...fetchChapters.chapters].sort((a, b) => b.sourceOrder - a.sourceOrder);
+    this.chapters.set(String(mangaId), list);
+    return list;
+  }
+  /** The page paths Suwayomi serves for a chapter (asked of the site once an hour at most). */
+  async pageList(chapterId) {
+    const known = this.pages.get(String(chapterId));
+    if (known) return known;
+    const { fetchChapterPages } = await this.gql(
+      "mutation($id: Int!) { fetchChapterPages(input: { chapterId: $id }) { pages } }",
+      { id: chapterId },
+      FETCH_MS
+    );
+    if (fetchChapterPages.pages.length) this.pages.set(String(chapterId), fetchChapterPages.pages);
+    return fetchChapterPages.pages;
+  }
+  async pagePath(chapterId, i) {
+    const path4 = (await this.pageList(chapterId))[i];
+    if (!path4) throw new CatalogError(404, "not_found", "Page introuvable.");
+    return path4;
+  }
+  async chapter(chapterId, ctx) {
+    const { chapter } = await this.gql(
+      "query($id: Int!) { chapter(id: $id) { id mangaId name chapterNumber sourceOrder manga { title thumbnailUrl source { lang } chapters { nodes { id sourceOrder } } } } }",
+      { id: chapterId }
+    );
+    const pages = await this.pageList(chapterId);
+    if (!pages.length) throw new CatalogError(502, "source", "Ce chapitre n\u2019a aucune page sur cette source.");
+    const order = [...chapter.manga.chapters.nodes].sort((a, b) => a.sourceOrder - b.sourceOrder);
+    const at = order.findIndex((c) => c.id === chapterId);
+    const next = at >= 0 ? order[at + 1] : void 0;
+    const prev = at > 0 ? order[at - 1] : void 0;
+    const source = {
+      url: this.chapterLink(ctx, chapterId),
+      seriesTitle: chapter.manga.title,
+      chapterLabel: chapter.name,
+      pages: pages.map((_, i) => ({ url: this.pageLink(ctx, chapterId, i) })),
+      imageHeaders: {},
+      seriesKey: `${ctx.host}/v1/catalog/manga/${chapter.mangaId}`,
+      catalog: { mangaId: chapter.mangaId, chapterId }
+    };
+    if (chapter.chapterNumber >= 0) source.chapterNumber = chapter.chapterNumber;
+    if (next) source.nextUrl = this.chapterLink(ctx, next.id);
+    if (prev) source.prevUrl = this.chapterLink(ctx, prev.id);
+    if (at >= 0) source.chaptersAfter = order.length - 1 - at;
+    if (chapter.manga.thumbnailUrl) source.coverUrl = this.coverLink(ctx, chapter.mangaId);
+    if (chapter.manga.source?.lang === "fr") source.french = true;
+    return source;
+  }
+};
+function listEnv(v) {
+  const list = (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return list.length ? list : void 0;
+}
+
 // src/refinePool.ts
 var import_node_os = require("node:os");
 var import_node_path = require("node:path");
@@ -21104,7 +21462,7 @@ var RefinePool = class {
 };
 
 // src/runner.ts
-var import_node_crypto = require("node:crypto");
+var import_node_crypto2 = require("node:crypto");
 
 // ../node_modules/domelementtype/dist/index.js
 var ElementType;
@@ -21513,11 +21871,11 @@ var DomHandler = class {
     this.lastNode = null;
   }
   oncdatastart() {
-    const text = new Text2("");
-    const node = new CDATA2([text]);
+    const text2 = new Text2("");
+    const node = new CDATA2([text2]);
     this.addNode(node);
-    text.parent = node;
-    this.lastNode = text;
+    text2.parent = node;
+    this.lastNode = text2;
   }
   oncdataend() {
     this.lastNode = null;
@@ -21654,10 +22012,10 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
   single.fill(-1, dictSize + dict2AtomCount, slotCount);
   const start = new Int32Array(slotCount);
   const length = new Int32Array(slotCount);
-  function decodeDelta(count, off) {
+  function decodeDelta(count2, off) {
     let previous = 0;
     let slot = off;
-    const end = off + count;
+    const end = off + count2;
     while (slot < end) {
       const code = BASE91_INVERSE[input.charCodeAt(pos++)];
       if (code < 89) {
@@ -21680,8 +22038,8 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
   const references = new Int32Array(ngramCount * 2);
   let poolSize = 0;
   let ngramIndex = 0;
-  function readNgramReferences(count, startSlot) {
-    for (let index = 0; index < count; index++) {
+  function readNgramReferences(count2, startSlot) {
+    for (let index = 0; index < count2; index++) {
       const slot = startSlot + index;
       const a = readSlotCode();
       const b = readSlotCode();
@@ -22252,6 +22610,92 @@ function splitChapterTail(title, chapterNumber) {
   const number = Number(m[2].replace(",", "."));
   if (number >= 5e3 || chapterNumber !== void 0 && number !== chapterNumber) return { name: title };
   return { name: m[1], number };
+}
+
+// ../src/core/extract/catalog.ts
+var CHAPTER_LINK = /^https?:\/\/[^/?#]+\/v1\/catalog\/chapters\/\d+\/?\?(?:[^#]*&)?s=[^&#]+/i;
+function isCatalogChapter(url) {
+  return CHAPTER_LINK.test(url.trim());
+}
+var FAILED = "Le serveur Bulle n\u2019a pas pu ouvrir ce chapitre";
+var isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+var text = (x) => typeof x === "string" && x.trim() ? x : void 0;
+var count = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : void 0;
+function pageOf(x) {
+  if (!isObject(x) || !text(x.url)) return null;
+  const page = { url: x.url };
+  const width = count(x.width);
+  const height = count(x.height);
+  if (width && height) {
+    page.width = width;
+    page.height = height;
+  }
+  return page;
+}
+function catalogChapterFrom(body, requested) {
+  const bad = new ExtractionError(`${FAILED} : sa r\xE9ponse est illisible. Mets ton serveur \xE0 jour.`, false);
+  if (!isObject(body)) throw bad;
+  if (!Array.isArray(body.pages) || !isObject(body.imageHeaders) || !text(body.seriesKey)) throw bad;
+  const pages = body.pages.map(pageOf);
+  if (pages.some((p) => !p)) throw bad;
+  if (!pages.length) throw new ExtractionError(`${FAILED} : il n\u2019a aucune page sur cette source.`, false);
+  const imageHeaders = {};
+  for (const [k, v] of Object.entries(body.imageHeaders)) if (typeof v === "string") imageHeaders[k] = v;
+  const chapter = {
+    url: text(body.url) ?? requested,
+    pages,
+    imageHeaders,
+    seriesKey: body.seriesKey
+  };
+  const seriesTitle = text(body.seriesTitle);
+  if (seriesTitle) chapter.seriesTitle = seriesTitle;
+  const chapterLabel = text(body.chapterLabel);
+  if (chapterLabel) chapter.chapterLabel = chapterLabel;
+  const chapterNumber = count(body.chapterNumber);
+  if (chapterNumber !== void 0) chapter.chapterNumber = chapterNumber;
+  const nextUrl = text(body.nextUrl);
+  if (nextUrl) chapter.nextUrl = nextUrl;
+  const prevUrl = text(body.prevUrl);
+  if (prevUrl) chapter.prevUrl = prevUrl;
+  const chaptersAfter = count(body.chaptersAfter);
+  if (chaptersAfter !== void 0) chapter.chaptersAfter = Math.floor(chaptersAfter);
+  const coverUrl = text(body.coverUrl);
+  if (coverUrl) chapter.coverUrl = coverUrl;
+  if (body.french === true) chapter.french = true;
+  return chapter;
+}
+function messageOf(raw) {
+  try {
+    const body = JSON.parse(raw);
+    return isObject(body) && isObject(body.error) ? text(body.error.message) : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function resolveCatalogChapter(http2, url) {
+  let res;
+  try {
+    res = await http2.get(url, { Accept: "application/json" });
+  } catch (e) {
+    throw new ExtractionError(`${FAILED} : serveur injoignable (${e.message}).`, false);
+  }
+  if (res.status === 401 || res.status === 403) {
+    throw new ExtractionError(`${FAILED} : ce lien n\u2019est plus valable pour lui. Retrouve le chapitre avec \xAB Rechercher un manga \xBB.`, false, res.status);
+  }
+  if (res.status === 404) {
+    throw new ExtractionError(`${FAILED} : il ne le conna\xEEt plus. Retrouve-le avec \xAB Rechercher un manga \xBB.`, false, 404);
+  }
+  if (res.status >= 400) {
+    const said = messageOf(res.text);
+    throw new ExtractionError(said ? `${FAILED} : ${said}` : `${FAILED} (erreur ${res.status}). R\xE9essaie dans un moment.`, false, res.status);
+  }
+  let body;
+  try {
+    body = JSON.parse(res.text);
+  } catch {
+    throw new ExtractionError(`${FAILED} : sa r\xE9ponse est illisible. Mets ton serveur \xE0 jour.`, false);
+  }
+  return catalogChapterFrom(body, url);
 }
 
 // ../node_modules/htmlparser2/dist/Tokenizer.js
@@ -23871,16 +24315,16 @@ function bareNumberInPath(url) {
 var NUMBER = String.raw`(\d+(?:\.\d+|,\d{1,2}(?!\d))?)`;
 var toNumber = (raw) => parseFloat(raw.replace(",", "."));
 var HINTS = [String.raw`\bn°\s*${NUMBER}`, String.raw`(?:^|\s)${NUMBER}\s*\(?(?:VF|VOSTFR)\b\)?`, String.raw`\bscans?\s*#?\s*${NUMBER}`];
-function hintedNumber(text) {
+function hintedNumber(text2) {
   let found;
   let digits = -1;
   for (const hint of HINTS) {
     const re = new RegExp(hint, "gi");
     let m;
-    while (m = re.exec(text)) {
+    while (m = re.exec(text2)) {
       const at = m.index + m[0].search(/\d/);
       const index = m.index + m[0].search(/\S/);
-      if (/\b(?:saison|season|part(?:ie)?|tome|vol(?:ume)?\.?)\s*$/i.test(text.slice(0, at))) continue;
+      if (/\b(?:saison|season|part(?:ie)?|tome|vol(?:ume)?\.?)\s*$/i.test(text2.slice(0, at))) continue;
       if (at > digits) {
         digits = at;
         found = { value: toNumber(m[1]), index, named: false };
@@ -23891,13 +24335,13 @@ function hintedNumber(text) {
   }
   return found;
 }
-function findChapterNumberInText(text) {
-  const named = new RegExp(String.raw`(?:chapter|chapitre|chap\.?|ch\.?|[eé]pisode|ep\.?)\s*(?:#|n°)?\s*${NUMBER}`, "i").exec(text);
+function findChapterNumberInText(text2) {
+  const named = new RegExp(String.raw`(?:chapter|chapitre|chap\.?|ch\.?|[eé]pisode|ep\.?)\s*(?:#|n°)?\s*${NUMBER}`, "i").exec(text2);
   if (named) return { value: toNumber(named[1]), index: named.index, named: true };
-  return hintedNumber(text);
+  return hintedNumber(text2);
 }
-function chapterNumberFromText(text) {
-  return findChapterNumberInText(text)?.value;
+function chapterNumberFromText(text2) {
+  return findChapterNumberInText(text2)?.value;
 }
 function isSiteWideId(url, found) {
   if (found.value >= 5e3) return true;
@@ -24089,10 +24533,10 @@ function collectCandidates(doc, base) {
         }
       } else if (name2 === "script") {
         if (/ld\+json/i.test(getAttributeValue(node, "type") || "")) continue;
-        const text = textContent(node);
-        if (text.length > 40) {
+        const text2 = textContent(node);
+        if (text2.length > 40) {
           const group = `script#${scriptIndex++}`;
-          for (const url of urlsInScript(text, base)) {
+          for (const url of urlsInScript(text2, base)) {
             out.push({ url, order: order++, group, inLink: false });
           }
         }
@@ -24106,9 +24550,9 @@ function collectCandidates(doc, base) {
   visit(getChildren(doc));
   return out;
 }
-function urlsInScript(text, base) {
+function urlsInScript(text2, base) {
   const urls = [];
-  const unescaped = text.replace(/\\u002f/gi, "/").replace(/\\\//g, "/");
+  const unescaped = text2.replace(/\\u002f/gi, "/").replace(/\\\//g, "/");
   const re = /(?:https?:)?\/\/[^\s"'<>()\\,]+?\.(?:jpe?g|png|webp|avif|gif|jxl)(?:\?[^\s"'<>()\\,]*)?(?=["'\s,)\\]|$)/gi;
   let m;
   while (m = re.exec(unescaped)) {
@@ -24257,6 +24701,12 @@ function selectChapterImages(candidates) {
   return [...chosen.values()].filter((c) => !isNoiseUrl(c.url)).sort((a, b) => a.order - b.order).map((c) => ({ url: c.url, width: c.width, height: c.height }));
 }
 
+// ../src/core/coverLookup.ts
+function mangadexCoverOf(m) {
+  const file = m?.relationships?.find((r) => r.type === "cover_art")?.attributes?.fileName;
+  return m && file ? `https://uploads.mangadex.org/covers/${m.id}/${file}.512.jpg` : void 0;
+}
+
 // ../src/core/extract/mangadex.ts
 var API = "https://api.mangadex.org";
 function mangadexChapterId(url) {
@@ -24287,6 +24737,7 @@ async function resolveMangadex(http2, chapterId) {
   const pages = atHome.chapter.data.map((file) => ({
     url: `${atHome.baseUrl}/data/${atHome.chapter.hash}/${file}`
   }));
+  const cover = manga ? getJson(http2, `${API}/manga/${manga.id}?includes[]=cover_art`).then((r) => mangadexCoverOf(r.data)).catch(() => void 0) : Promise.resolve(void 0);
   let nextUrl;
   let prevUrl;
   let chaptersAfter;
@@ -24315,7 +24766,8 @@ async function resolveMangadex(http2, chapterId) {
     prevUrl,
     chaptersAfter,
     imageHeaders: {},
-    seriesKey: manga ? `mangadex.org/title/${manga.id}` : `mangadex.org/chapter/${chapterId}`
+    seriesKey: manga ? `mangadex.org/title/${manga.id}` : `mangadex.org/chapter/${chapterId}`,
+    coverUrl: await cover
   };
 }
 
@@ -24394,14 +24846,14 @@ function scriptNavUrls(doc, base) {
   const out = {};
   walk(getChildren(doc), (el) => {
     if (el.name !== "script") return;
-    const text = textContent(el).replace(/\\\//g, "/");
+    const text2 = textContent(el).replace(/\\\//g, "/");
     if (!out.next) {
-      const m = text.match(/["']?(?:nextUrl|next_url|nextEpisodeUrl|nextChapterUrl|next_chapter_url|nextLink|nextChapterLink)["']?\s*[:=]\s*["']([^"']+)["']/);
+      const m = text2.match(/["']?(?:nextUrl|next_url|nextEpisodeUrl|nextChapterUrl|next_chapter_url|nextLink|nextChapterLink)["']?\s*[:=]\s*["']([^"']+)["']/);
       const abs = m ? absolutize(m[1], base) : null;
       if (abs && abs !== base) out.next = abs;
     }
     if (!out.prev) {
-      const m = text.match(/["']?(?:prevUrl|prev_url|previousUrl|prevEpisodeUrl|prevChapterUrl|prev_chapter_url|prevLink)["']?\s*[:=]\s*["']([^"']+)["']/);
+      const m = text2.match(/["']?(?:prevUrl|prev_url|previousUrl|prevEpisodeUrl|prevChapterUrl|prev_chapter_url|prevLink)["']?\s*[:=]\s*["']([^"']+)["']/);
       const abs = m ? absolutize(m[1], base) : null;
       if (abs && abs !== base) out.prev = abs;
     }
@@ -24455,8 +24907,8 @@ function selectNavUrls(doc, pageUrl) {
   return after === void 0 ? {} : { after };
 }
 function optionNumber(el) {
-  const text = textContent(el).replace(/\s+/g, " ").trim();
-  return /^\d+(?:[.,]\d+)?$/.test(text) ? parseFloat(text.replace(",", ".")) : chapterNumberFromText(text);
+  const text2 = textContent(el).replace(/\s+/g, " ").trim();
+  return /^\d+(?:[.,]\d+)?$/.test(text2) ? parseFloat(text2.replace(",", ".")) : chapterNumberFromText(text2);
 }
 function chaptersAfterSelected(doc, cur) {
   let after;
@@ -24622,8 +25074,8 @@ function chapterInUrl(pageUrl) {
   const found = findChapterNumberInUrl(pageUrl);
   return found && found.value < 5e3 ? found.value : void 0;
 }
-function wordsGiving(text, n) {
-  return text.split(/[^a-z0-9]+/i).filter((w) => w.match(/\d+/g)?.join() === String(n)).length;
+function wordsGiving(text2, n) {
+  return text2.split(/[^a-z0-9]+/i).filter((w) => w.match(/\d+/g)?.join() === String(n)).length;
 }
 function slugHolds(pageUrl, title, hint) {
   if (!pageUrl || chapterInUrl(pageUrl) === void 0) return false;
@@ -24640,10 +25092,10 @@ function safeDecode(s) {
     return s;
   }
 }
-function isSiteName(text, pageUrl) {
+function isSiteName(text2, pageUrl) {
   const host = pageUrl ? safeHost(pageUrl).replace(/:\d+$/, "").replace(/^(?:www|m)\./i, "") : "";
   const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const name2 = flat(text);
+  const name2 = flat(text2);
   return !!host && !!name2 && (name2 === flat(host) || name2 === flat(host.replace(/\.[^.]+$/, "")));
 }
 function dropSiteName(t, pageUrl) {
@@ -24787,6 +25239,7 @@ function strayRedirect(requested, landed) {
 }
 async function resolveChapter(input, http2) {
   const url = normalizeInputUrl(input);
+  if (isCatalogChapter(url)) return resolveCatalogChapter(http2, url);
   const mdId = mangadexChapterId(url);
   if (mdId) return resolveMangadex(http2, mdId);
   let res;
@@ -24836,9 +25289,9 @@ var KINDS = ["speech", "thought", "shout", "whisper", "narration", "sfx", "sign"
 var CONTAINERS = ["balloon", "box", "none"];
 var PAGES = ["story", "credits", "ad", "blank"];
 var hex = (v, fallback) => typeof v === "string" && /^#?[0-9a-f]{6}$/i.test(v.trim()) ? `#${v.trim().replace("#", "").toLowerCase()}` : fallback;
-function extractJson(text) {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = fenced ? fenced[1] : text;
+function extractJson(text2) {
+  const fenced = text2.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = fenced ? fenced[1] : text2;
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("No JSON object in model output");
@@ -25184,10 +25637,10 @@ function tileResultFromMessage(model, message, width, height, opts = {}) {
     return { analysis: { page: "story", texts: [], terms: [] }, usage, costUsd: cost2, refused: true, model: message.model };
   }
   const cost = costUsd(model, usage, fast, void 0, opts.batch);
-  const text = message.content.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+  const text2 = message.content.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
   let raw;
   try {
-    raw = extractJson(text);
+    raw = extractJson(text2);
   } catch {
     if (message.stop_reason === "max_tokens") throw new TranslatorError("R\xE9ponse tronqu\xE9e.", "bad_output", cost);
     throw new TranslatorError("R\xE9ponse illisible du mod\xE8le.", "bad_output", cost);
@@ -25272,23 +25725,23 @@ function uncoveredLettering(img, covered) {
   for (const light of [true, false]) {
     for (const lines of balloonText(lum, chroma, w, h, light, label, stack)) {
       const left = lines.map((l) => l.filter((g) => !inBox(g))).filter((l) => l.length);
-      const text = readsAsText(left.flatMap(runs));
-      if (text) found.push({ x: text.x * S, y: text.y * S, w: text.w * S, h: text.h * S });
+      const text2 = readsAsText(left.flatMap(runs));
+      if (text2) found.push({ x: text2.x * S, y: text2.y * S, w: text2.w * S, h: text2.h * S });
     }
   }
   return found;
 }
 function readsAsText(lines) {
-  const count = (l) => l.reduce((n, g) => n + g.letters, 0);
-  const text = lines.filter((l) => count(l) >= 3);
-  const letters = text.reduce((n, l) => n + count(l), 0);
-  const shapes = text.reduce((n, l) => n + l.length, 0);
-  if (shapes < 2 || !(text.some((l) => count(l) >= 4) || text.length >= 2 && letters >= 7)) return null;
+  const count2 = (l) => l.reduce((n, g) => n + g.letters, 0);
+  const text2 = lines.filter((l) => count2(l) >= 3);
+  const letters = text2.reduce((n, l) => n + count2(l), 0);
+  const shapes = text2.reduce((n, l) => n + l.length, 0);
+  if (shapes < 2 || !(text2.some((l) => count2(l) >= 4) || text2.length >= 2 && letters >= 7)) return null;
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  for (const l of text) {
+  for (const l of text2) {
     for (const g of l) {
       x0 = Math.min(x0, g.x0);
       y0 = Math.min(y0, g.y0);
@@ -25764,10 +26217,10 @@ function refineRegion(img, proposed, opts = {}) {
   return { ...full, clearBox, artBeside, clearBehind: Math.min(clearBehind, clearIn(grown)), enclosed: false, area: grown, step: 1 };
 }
 var MAX_CELLS = 240;
-function backgroundCells(img, b, bg, text, tb) {
+function backgroundCells(img, b, bg, text2, tb) {
   const { area: area2, spans, step, tones } = b;
   if (!tones) return void 0;
-  const axis = [text[0] - bg[0], text[1] - bg[1], text[2] - bg[2]];
+  const axis = [text2[0] - bg[0], text2[1] - bg[1], text2[2] - bg[2]];
   const axisLen2 = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2] || 1;
   const leansToInk = (c) => ((c[0] - bg[0]) * axis[0] + (c[1] - bg[1]) * axis[1] + (c[2] - bg[2]) * axis[2]) / axisLen2 > 0.12;
   const at = (x, y) => {
@@ -25917,9 +26370,9 @@ function medianRgb(px) {
   };
   return [ch(0), ch(1), ch(2)];
 }
-function foreignTester(bg, text, stroke) {
-  const segs = [[bg, text]];
-  if (stroke) segs.push([bg, stroke], [text, stroke]);
+function foreignTester(bg, text2, stroke) {
+  const segs = [[bg, text2]];
+  if (stroke) segs.push([bg, stroke], [text2, stroke]);
   const near = (c, a, b) => {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const len = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
@@ -25976,15 +26429,15 @@ function interiorRange(b) {
     return lo <= hi ? [lo, hi] : void 0;
   };
 }
-function withFullLines(img, r, bg, text, stroke, within) {
+function withFullLines(img, r, bg, text2, stroke, within) {
   const tb = r.textBox;
   if (tb.h < 4 || tb.w < 4) return r;
   const px = (x, y) => {
     const i = (y * img.width + x) * 4;
     return [img.data[i], img.data[i + 1], img.data[i + 2]];
   };
-  const isInk = (c) => colorDistance(c, text) < 70 || !!stroke && colorDistance(c, stroke) < 70;
-  const isForeign = foreignTester(bg, text, stroke);
+  const isInk = (c) => colorDistance(c, text2) < 70 || !!stroke && colorDistance(c, stroke) < 70;
+  const isForeign = foreignTester(bg, text2, stroke);
   const inkAt = (x, y) => x >= 0 && x < img.width && y >= 0 && y < img.height && isInk(px(x, y));
   const foreignAt = (x, y) => x >= 0 && x < img.width && y >= 0 && y < img.height && isForeign(px(x, y));
   const bands = [];
@@ -26552,13 +27005,13 @@ function strokeWeights(img, win, mask, fill, other) {
   if (!perimeter) return { core: 1, rim: 1 };
   return { core: 2 * area2 / perimeter, rim: rimArea / perimeter };
 }
-function backgroundFlatness(img, ring, text, bg) {
+function backgroundFlatness(img, ring, text2, bg) {
   let near = 0;
   let total = 0;
   const { data, width } = img;
   for (let y = ring.y; y < ring.y + ring.h; y++) {
     for (let x = ring.x; x < ring.x + ring.w; x++) {
-      if (x >= text.x && x < text.x + text.w && y >= text.y && y < text.y + text.h) continue;
+      if (x >= text2.x && x < text2.x + text2.w && y >= text2.y && y < text2.y + text2.h) continue;
       const i = (y * width + x) * 4;
       total++;
       if (pixelDistance(data, i, bg) < 28) near++;
@@ -26590,15 +27043,15 @@ function rowTone(img, hist, x0, x1, y, counts) {
   });
   return { rgb, n };
 }
-function floodInterior(img, text, bg, opts = {}) {
+function floodInterior(img, text2, bg, opts = {}) {
   const reject = (reason) => {
     opts.onReject?.(reason);
     return null;
   };
-  const lineH = opts.lineHeight ?? Math.min(text.h, 40);
-  const limitPad = Math.round(Math.max(text.w, text.h) * 0.6 + lineH * 4 + 16);
+  const lineH = opts.lineHeight ?? Math.min(text2.h, 40);
+  const limitPad = Math.round(Math.max(text2.w, text2.h) * 0.6 + lineH * 4 + 16);
   const lim = clampRect(
-    { x: text.x - limitPad, y: text.y - limitPad, w: text.w + limitPad * 2, h: text.h + limitPad * 2 },
+    { x: text2.x - limitPad, y: text2.y - limitPad, w: text2.w + limitPad * 2, h: text2.h + limitPad * 2 },
     img.width,
     img.height
   );
@@ -26626,10 +27079,10 @@ function floodInterior(img, text, bg, opts = {}) {
     return glyph(x, y);
   };
   const stack = [];
-  const sx = Math.max(1, Math.floor(text.w / 40));
-  const sy = Math.max(1, Math.floor(text.h / 40));
-  for (let y = text.y + 1; y < text.y + text.h - 1; y += sy) {
-    for (let x = text.x + 1; x < text.x + text.w - 1; x += sx) {
+  const sx = Math.max(1, Math.floor(text2.w / 40));
+  const sy = Math.max(1, Math.floor(text2.h / 40));
+  for (let y = text2.y + 1; y < text2.y + text2.h - 1; y += sy) {
+    for (let x = text2.x + 1; x < text2.x + text2.w - 1; x += sx) {
       const lx = x - lim.x;
       const ly = y - lim.y;
       if (lx > 0 && ly > 0 && lx < lw - 1 && ly < lh - 1 && passable(lx, ly) && !glyph(lx, ly)) stack.push(ly * lw + lx);
@@ -26667,14 +27120,14 @@ function floodInterior(img, text, bg, opts = {}) {
     if (y < lh - 1) stack.push(p + lw);
   }
   if (leaked) return reject("leak");
-  if (filled < text.w * text.h * 0.25) return reject("small fill");
-  const inText = (x, y) => x + lim.x >= text.x && x + lim.x < text.x + text.w && y + lim.y >= text.y && y + lim.y < text.y + text.h;
+  if (filled < text2.w * text2.h * 0.25) return reject("small fill");
+  const inText = (x, y) => x + lim.x >= text2.x && x + lim.x < text2.x + text2.w && y + lim.y >= text2.y && y + lim.y < text2.y + text2.h;
   const outside = outsideOf(visited, lw, lh, fx0, fy0, fx1, fy1);
   const interior = (x, y) => visited[y * lw + x] === 1 || outside[y * lw + x] === 0 || inText(x, y);
-  const ccx = Math.round(text.x + text.w / 2 - lim.x);
-  const ccy = Math.round(text.y + text.h / 2 - lim.y);
-  const tx0 = text.x - lim.x;
-  const tx1 = text.x + text.w - 1 - lim.x;
+  const ccx = Math.round(text2.x + text2.w / 2 - lim.x);
+  const ccy = Math.round(text2.y + text2.h / 2 - lim.y);
+  const tx0 = text2.x - lim.x;
+  const tx1 = text2.x + text2.w - 1 - lim.x;
   const runAt = (y) => {
     let cx = -1;
     if (interior(ccx, y)) cx = ccx;
@@ -26696,8 +27149,8 @@ function floodInterior(img, text, bg, opts = {}) {
     const p = y * lw + x - lim.x;
     return visited[p] === 1 && near[p] === 1 && !glyph(x - lim.x, y);
   });
-  const textTop = text.y - lim.y;
-  const textBottom = text.y + text.h - 1 - lim.y;
+  const textTop = text2.y - lim.y;
+  const textBottom = text2.y + text2.h - 1 - lim.y;
   const step = 2;
   const rows = /* @__PURE__ */ new Map();
   const tones = /* @__PURE__ */ new Map();
@@ -26784,9 +27237,9 @@ function floodInterior(img, text, bg, opts = {}) {
     return [Math.min(l, left), Math.max(r, right)];
   });
   spans.splice(0, spans.length, ...closed);
-  if (ax0 > text.x + 2 || ax1 < text.x + text.w - 3 || y0 + lim.y > text.y + 2 || y1 + lim.y < text.y + text.h - 3) return reject("text outside");
+  if (ax0 > text2.x + 2 || ax1 < text2.x + text2.w - 3 || y0 + lim.y > text2.y + 2 || y1 + lim.y < text2.y + text2.h - 3) return reject("text outside");
   if (!spanned || solid / spanned < 0.93) return reject(`solidity ${spanned ? (solid / spanned).toFixed(3) : 0}`);
-  if (spanned * step > text.w * text.h * 9 + 4e3) return reject(`too large ${spanned * step} > ${text.w * text.h * 9 + 4e3}`);
+  if (spanned * step > text2.w * text2.h * 9 + 4e3) return reject(`too large ${spanned * step} > ${text2.w * text2.h * 9 + 4e3}`);
   return {
     area: { x: ax0, y: y0 + lim.y, w: ax1 - ax0 + 1, h: y1 - y0 + 1 },
     spans,
@@ -26904,30 +27357,30 @@ function rectDistance(x, y, r) {
   const dy = Math.max(r.y - y, 0, y - (r.y + r.h - 1));
   return Math.hypot(dx, dy);
 }
-function rivalsIn(text, others, inside) {
+function rivalsIn(text2, others, inside) {
   return (others ?? []).filter((o) => {
     const cx = Math.round(o.x + o.w / 2);
     const cy = Math.round(o.y + o.h / 2);
-    if (rectDistance(cx, cy, text) < 2) return false;
+    if (rectDistance(cx, cy, text2) < 2) return false;
     return inside(cx, cy);
   });
 }
-function findBalloon(img, text, bg, opts = {}) {
+function findBalloon(img, text2, bg, opts = {}) {
   for (const scale of [1, 2.4]) {
-    const found = clusterBalloon(img, text, bg, opts, scale);
+    const found = clusterBalloon(img, text2, bg, opts, scale);
     if (found !== "leak") return found;
   }
   opts.onReject?.("cluster: leak");
   return null;
 }
-function clusterBalloon(img, text, bg, opts, scale) {
+function clusterBalloon(img, text2, bg, opts, scale) {
   const reject = (reason) => {
     opts.onReject?.(`cluster: ${reason}`);
     return null;
   };
-  const lineH = opts.lineHeight ?? Math.min(text.h, 40);
-  const limitPad = Math.round((Math.max(text.w, text.h) * 1.4 + lineH * 6 + 40) * scale);
-  const lim = clampRect({ x: text.x - limitPad, y: text.y - limitPad, w: text.w + limitPad * 2, h: text.h + limitPad * 2 }, img.width, img.height);
+  const lineH = opts.lineHeight ?? Math.min(text2.h, 40);
+  const limitPad = Math.round((Math.max(text2.w, text2.h) * 1.4 + lineH * 6 + 40) * scale);
+  const lim = clampRect({ x: text2.x - limitPad, y: text2.y - limitPad, w: text2.w + limitPad * 2, h: text2.h + limitPad * 2 }, img.width, img.height);
   const lw = lim.w;
   const lh = lim.h;
   const n = lw * lh;
@@ -26950,10 +27403,10 @@ function clusterBalloon(img, text, bg, opts, scale) {
   };
   const visited = new Uint8Array(n);
   const stack = [];
-  const sx = Math.max(1, Math.floor(text.w / 40));
-  const sy = Math.max(1, Math.floor(text.h / 40));
-  for (let y = text.y + 1; y < text.y + text.h - 1; y += sy) {
-    for (let x = text.x + 1; x < text.x + text.w - 1; x += sx) {
+  const sx = Math.max(1, Math.floor(text2.w / 40));
+  const sy = Math.max(1, Math.floor(text2.h / 40));
+  for (let y = text2.y + 1; y < text2.y + text2.h - 1; y += sy) {
+    for (let x = text2.x + 1; x < text2.x + text2.w - 1; x += sx) {
       const lx = x - lim.x;
       const ly = y - lim.y;
       if (lx > 0 && ly > 0 && lx < lw - 1 && ly < lh - 1 && passable(lx, ly) && !glyph(lx, ly)) stack.push(ly * lw + lx);
@@ -26985,7 +27438,7 @@ function clusterBalloon(img, text, bg, opts, scale) {
     if (y > 0) stack.push(p - lw);
     if (y < lh - 1) stack.push(p + lw);
   }
-  if (filled < text.w * text.h * 0.25) return reject("small fill");
+  if (filled < text2.w * text2.h * 0.25) return reject("small fill");
   const outside = outsideOf(visited, lw, lh, fx0, fy0, fx1, fy1);
   const inR = (x, y) => {
     const lx = x - lim.x;
@@ -26994,10 +27447,10 @@ function clusterBalloon(img, text, bg, opts, scale) {
     const p = ly * lw + lx;
     return visited[p] === 1 || outside[p] === 0;
   };
-  const rivals = rivalsIn(text, opts.others, inR);
+  const rivals = rivalsIn(text2, opts.others, inR);
   const own = (x, y) => {
     if (!rivals.length) return true;
-    const d = rectDistance(x, y, text);
+    const d = rectDistance(x, y, text2);
     return rivals.every((r) => d <= rectDistance(x, y, r));
   };
   const step = 2;
@@ -27045,9 +27498,9 @@ function clusterBalloon(img, text, bg, opts, scale) {
     const ring = outsideUniformity(img, rowRuns, y0, y1, lim);
     if (convexity < 0.7 || ring < 0.6) return reject(`not convex ${convexity.toFixed(3)}, ring ${ring.toFixed(2)}`);
   }
-  if (cellCount > text.w * text.h * 14 + 8e3) return reject(`too large ${cellCount}`);
-  if (ax0 > text.x + 2 || ax1 < text.x + text.w - 3 || y0 + lim.y > text.y + 2 || y1 + lim.y < text.y + text.h - 3) return reject("text outside");
-  const inText = (x, y) => x >= text.x && x < text.x + text.w && y >= text.y && y < text.y + text.h;
+  if (cellCount > text2.w * text2.h * 14 + 8e3) return reject(`too large ${cellCount}`);
+  if (ax0 > text2.x + 2 || ax1 < text2.x + text2.w - 3 || y0 + lim.y > text2.y + 2 || y1 + lim.y < text2.y + text2.h - 3) return reject("text outside");
+  const inText = (x, y) => x >= text2.x && x < text2.x + text2.w && y >= text2.y && y < text2.y + text2.h;
   const bgLuma = luma(...bg);
   const outline = (x, y) => {
     const i = ((y + lim.y) * width + (x + lim.x)) * 4;
@@ -27073,8 +27526,8 @@ function clusterBalloon(img, text, bg, opts, scale) {
     return out;
   };
   const piece = new Array(lh).fill(null);
-  const cy = Math.max(y0, Math.min(y1, Math.round(text.y + text.h / 2 - lim.y)));
-  const cx = Math.round(text.x + text.w / 2 - lim.x);
+  const cy = Math.max(y0, Math.min(y1, Math.round(text2.y + text2.h / 2 - lim.y)));
+  const cx = Math.round(text2.x + text2.w / 2 - lim.x);
   const gap = (s) => cx < s[0] ? s[0] - cx : cx > s[1] ? cx - s[1] : 0;
   const start = piecesAt(cy).sort((a, b) => gap(a) - gap(b))[0];
   if (!start) return reject("empty cell");
@@ -27131,7 +27584,7 @@ function clusterBalloon(img, text, bg, opts, scale) {
   }
   return { area: { x: kx0, y: top + lim.y, w: kx1 - kx0 + 1, h: bottom - top + 1 }, spans: kept, step, tones };
 }
-function inkInBalloon(img, balloon, bg, textColor, text, others) {
+function inkInBalloon(img, balloon, bg, textColor, text2, others) {
   const none = { metrics: null, foreign: [] };
   const { area: area2, spans, step } = balloon;
   const w = area2.w;
@@ -27142,8 +27595,8 @@ function inkInBalloon(img, balloon, bg, textColor, text, others) {
     const sp = spans[Math.round((y - area2.y) / step)];
     return !!sp && sp[1] >= sp[0] && x >= sp[0] && x <= sp[1];
   };
-  const rivals = rivalsIn(text, others, inside);
-  let count = 0;
+  const rivals = rivalsIn(text2, others, inside);
+  let count2 = 0;
   for (let y = 0; y < h; y++) {
     const sp = spans[Math.min(spans.length - 1, Math.floor(y / step))];
     if (!sp || sp[1] < sp[0]) continue;
@@ -27156,14 +27609,14 @@ function inkInBalloon(img, balloon, bg, textColor, text, others) {
       const dBg = colorDistance(c, bg);
       if (dBg < 60 || colorDistance(c, textColor) > dBg) continue;
       if (rivals.length) {
-        const d = rectDistance(gx, gy, text);
+        const d = rectDistance(gx, gy, text2);
         if (rivals.some((r) => rectDistance(gx, gy, r) < d)) continue;
       }
       mask[y * w + x] = 1;
-      count++;
+      count2++;
     }
   }
-  if (count < 12) return none;
+  if (count2 < 12) return none;
   const comps = components(mask, w, h).filter((c) => c.count >= 3);
   const letterH = median(comps.filter((c) => c.count >= 8).map((c) => c.y1 - c.y0 + 1)) || 1;
   const letters = comps.filter((c) => c.y1 - c.y0 + 1 <= letterH * 2.5 && c.x1 - c.x0 + 1 <= w * 0.95);
@@ -27195,10 +27648,10 @@ function inkInBalloon(img, balloon, bg, textColor, text, others) {
     } else groups.set(r, { x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, n: 1, hs: c.count >= 8 ? [ch] : [] });
   });
   const lines = [...groups.values()];
-  const tx0 = text.x - area2.x;
-  const ty0 = text.y - area2.y;
-  const tx1 = tx0 + text.w - 1;
-  const ty1 = ty0 + text.h - 1;
+  const tx0 = text2.x - area2.x;
+  const ty0 = text2.y - area2.y;
+  const tx1 = tx0 + text2.w - 1;
+  const ty1 = ty0 + text2.h - 1;
   const hits = (g) => g.x1 >= tx0 && g.x0 <= tx1 && g.y1 >= ty0 && g.y0 <= ty1;
   const block = lines.filter(hits);
   if (!block.length) return none;
@@ -27228,7 +27681,7 @@ function inkInBalloon(img, balloon, bg, textColor, text, others) {
   }
   const foreign = lines.filter((g) => !inBlock.has(g) && g.n >= 2).map((g) => ({ x: g.x0 + area2.x, y: g.y0 + area2.y, w: g.x1 - g.x0 + 1, h: g.y1 - g.y0 + 1 }));
   const textBox = { x: bx0 + area2.x, y: by0 + area2.y, w: bx1 - bx0 + 1, h: by1 - by0 + 1 };
-  if (textBox.w * textBox.h <= text.w * text.h * 1.05) return { metrics: null, foreign };
+  if (textBox.w * textBox.h <= text2.w * text2.h * 1.05) return { metrics: null, foreign };
   const box = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
   const clean = new Uint8Array(w * h);
   for (const c of letters) {
@@ -27260,10 +27713,10 @@ function inkInBalloon(img, balloon, bg, textColor, text, others) {
     }
   };
 }
-function growOverBackground(img, text, bg, flat) {
+function growOverBackground(img, text2, bg, flat) {
   if (!flat) {
-    const m = Math.round(Math.min(text.w, text.h) * 0.12) + 4;
-    return clampRect({ x: text.x - m, y: text.y - m, w: text.w + m * 2, h: text.h + m * 2 }, img.width, img.height);
+    const m = Math.round(Math.min(text2.w, text2.h) * 0.12) + 4;
+    return clampRect({ x: text2.x - m, y: text2.y - m, w: text2.w + m * 2, h: text2.h + m * 2 }, img.width, img.height);
   }
   const { data, width } = img;
   const clean = (x02, y02, x12, y12) => {
@@ -27278,12 +27731,12 @@ function growOverBackground(img, text, bg, flat) {
     }
     return n > 0 && bad / n < 0.01;
   };
-  let x0 = text.x;
-  let y0 = text.y;
-  let x1 = text.x + text.w - 1;
-  let y1 = text.y + text.h - 1;
-  const maxGrowX = Math.round(text.w * 0.45 + 16);
-  const maxGrowY = Math.round(text.h * 0.5 + 12);
+  let x0 = text2.x;
+  let y0 = text2.y;
+  let x1 = text2.x + text2.w - 1;
+  let y1 = text2.y + text2.h - 1;
+  const maxGrowX = Math.round(text2.w * 0.45 + 16);
+  const maxGrowY = Math.round(text2.h * 0.5 + 12);
   for (let i = 0; i < maxGrowX; i++) {
     let grew = false;
     if (x0 > 0 && clean(x0 - 1, y0, x0 - 1, y1)) {
@@ -27341,10 +27794,10 @@ var METRICS = fonts_default;
 function fontMetrics(font) {
   return METRICS[font];
 }
-function measureText(text, font, size) {
+function measureText(text2, font, size) {
   const m = METRICS[font];
   let w = 0;
-  for (const ch of text) w += m.widths[ch] ?? m.fallbackWidth;
+  for (const ch of text2) w += m.widths[ch] ?? m.fallbackWidth;
   return w * size;
 }
 function lineBoxEm(font) {
@@ -27372,8 +27825,8 @@ function toLettering(input, uppercase) {
   const s = frenchTypography(input);
   return uppercase ? s.toLocaleUpperCase("fr-FR") : s;
 }
-function words(text) {
-  return text.split(" ").filter(Boolean);
+function words(text2) {
+  return text2.split(" ").filter(Boolean);
 }
 var VOWEL = /[aeiouyàâäéèêëîïôöùûüÿœæ]/i;
 var LETTER = new RegExp("\\p{L}", "u");
@@ -27419,9 +27872,9 @@ var ACCENT_TOP = {
   "ComicNeue-BoldItalic": 0.902,
   "Bangers-Regular": 1.118
 };
-function pitchEmFor(font, uppercase, text) {
+function pitchEmFor(font, uppercase, text2) {
   const base = pitchFactor(uppercase);
-  if (!/[ÀÂÄÉÈÊËÎÏÔÖÙÛÜŸ]/.test(uppercase ? text.toUpperCase() : text)) return base;
+  if (!/[ÀÂÄÉÈÊËÎÏÔÖÙÛÜŸ]/.test(uppercase ? text2.toUpperCase() : text2)) return base;
   const m = fontMetrics(font);
   const accent = ACCENT_TOP[font] - m.capHeight;
   const below = uppercase ? 0.11 : -m.descender * 0.6;
@@ -27505,7 +27958,7 @@ function breakInto(tokens, widthOf, avail) {
   }
   return { lines, cost: dp[n][m] };
 }
-function tryLayout(req, text, size, allowHyphens) {
+function tryLayout(req, text2, size, allowHyphens) {
   const widthOf = (s) => trackedWidth(s, req.font, size, req.tracking ?? 0);
   const pitch = size * (req.pitchEm ?? pitchFactor(req.uppercase));
   const vis = size * visualEm(req.font, req.uppercase);
@@ -27519,7 +27972,7 @@ function tryLayout(req, text, size, allowHyphens) {
     const maxAvail = Math.max(...avail);
     const tokens = [];
     let hyphens = 0;
-    for (const w of words(text)) {
+    for (const w of words(text2)) {
       const parts = allowHyphens ? hyphenate(w, (s) => widthOf(s) <= maxAvail) : [w];
       if (!allowHyphens && widthOf(w) > maxAvail) return best;
       hyphens += parts.length - 1;
@@ -27566,14 +28019,14 @@ function buildResult(req, lines, size, pitch, overflow) {
     overflow
   };
 }
-function search(req, text, from, to, hyphens) {
+function search(req, text2, from, to, hyphens) {
   for (let size = from; size >= to - 1e-6; size *= 0.96) {
-    const first = tryLayout(req, text, size, hyphens);
+    const first = tryLayout(req, text2, size, hyphens);
     if (!first) continue;
     let best = first;
     let bestScore = first.cost;
     for (let s2 = size * 0.96; s2 >= Math.max(to, size * 0.85) - 1e-6; s2 *= 0.96) {
-      const r = tryLayout(req, text, s2, hyphens);
+      const r = tryLayout(req, text2, s2, hyphens);
       if (!r) continue;
       const score = r.cost + (1 - s2 / size) * 2.2;
       if (score < bestScore - 0.05) {
@@ -27586,25 +28039,25 @@ function search(req, text, from, to, hyphens) {
   return null;
 }
 function layoutText(input) {
-  const text = toLettering(input.text, input.uppercase);
-  const req = { ...input, pitchEm: input.pitchEm ?? pitchEmFor(input.font, input.uppercase, text) };
+  const text2 = toLettering(input.text, input.uppercase);
+  const req = { ...input, pitchEm: input.pitchEm ?? pitchEmFor(input.font, input.uppercase, text2) };
   const target = Math.max(req.minSize, req.targetSize);
-  const plain = search(req, text, target, req.minSize, false);
+  const plain = search(req, text2, target, req.minSize, false);
   if (plain && plain.fontSize >= target * 0.84) return plain;
-  const hyph = search(req, text, target, req.minSize, true);
+  const hyph = search(req, text2, target, req.minSize, true);
   if (hyph && (!plain || hyph.fontSize > plain.fontSize * 1.12)) return hyph;
   if (plain) return plain;
   if (hyph) return hyph;
-  return overflowLayout(req, text);
+  return overflowLayout(req, text2);
 }
-function overflowLayout(req, text) {
+function overflowLayout(req, text2) {
   const size = req.minSize;
   const widthOf = (s) => trackedWidth(s, req.font, size, req.tracking ?? 0);
   const pitch = size * (req.pitchEm ?? pitchFactor(req.uppercase));
   const maxW = Math.max(req.area.w * 1.15, size * 4);
   const lines = [];
   let cur = "";
-  for (const w of words(text)) {
+  for (const w of words(text2)) {
     for (const piece of hyphenate(w, (s) => widthOf(s) <= maxW)) {
       const next = cur ? `${cur} ${piece}` : piece;
       if (cur && widthOf(next) > maxW) {
@@ -27634,15 +28087,15 @@ function originalFontSize(font, uppercase, lineInkHeight, linePitch, lineCount) 
   }
   return fromInk;
 }
-function trackedWidth(text, font, size, trackingEm) {
-  const n = [...text].length;
-  return measureText(text, font, size) + Math.max(0, n - 1) * trackingEm * size;
+function trackedWidth(text2, font, size, trackingEm) {
+  const n = [...text2].length;
+  return measureText(text2, font, size) + Math.max(0, n - 1) * trackingEm * size;
 }
 function trackingFor(font, size, originalText, uppercase, lineWidths) {
-  const text = (uppercase ? originalText.toUpperCase() : originalText).replace(/\s+/g, " ").trim();
-  if (!text || !lineWidths.length) return 0;
-  const chars = [...text].length - Math.max(0, lineWidths.length - 1);
-  const ours = measureText(text, font, size) - measureText(" ", font, size) * Math.max(0, lineWidths.length - 1);
+  const text2 = (uppercase ? originalText.toUpperCase() : originalText).replace(/\s+/g, " ").trim();
+  if (!text2 || !lineWidths.length) return 0;
+  const chars = [...text2].length - Math.max(0, lineWidths.length - 1);
+  const ours = measureText(text2, font, size) - measureText(" ", font, size) * Math.max(0, lineWidths.length - 1);
   const theirs = lineWidths.reduce((a, b) => a + b, 0);
   if (ours <= 0 || theirs <= 0 || chars < 2) return 0;
   const perChar = (theirs - ours) / (chars - 1) / size;
@@ -28823,9 +29276,9 @@ var ChapterJob = class {
    * same place and style (the page is read back to fit the balloon). Typing the original back
    * shows the original lettering. Resolves to false when it could not be done.
    */
-  async editRegion(id, text) {
+  async editRegion(id, text2) {
     const region = this.state.regions.find((r) => r.id === id);
-    const fr = text.trim();
+    const fr = text2.trim();
     if (!region || !fr || this.cancelled || this.fixing || !this.state.stripWidth) return false;
     if (sameLettering(region.original, fr)) return this.removeRegion(id);
     this.fixing = true;
@@ -29229,9 +29682,9 @@ var ChapterJob = class {
   diag = /* @__PURE__ */ new Map();
   /** Why buildRegion last returned null. */
   dropReason = "";
-  note(index, text) {
+  note(index, text2) {
     const d = this.diag.get(index) ?? { texts: [], notes: [] };
-    if (d.notes.length < 24) d.notes.push(text);
+    if (d.notes.length < 24) d.notes.push(text2);
     this.diag.set(index, d);
   }
   /**
@@ -29240,11 +29693,11 @@ var ChapterJob = class {
    */
   diagnostics(build = "") {
     const st = this.state;
-    const count = (s) => st.tiles.filter((t) => t.status === s).length;
+    const count2 = (s) => st.tiles.filter((t) => t.status === s).length;
     const lines = [
       `Bulle ${build} \xB7 ${st.chapter.url}`,
       `pages ${st.pages.length} (\xE9chec ${st.pages.filter((p) => p.status === "failed").length}, masqu\xE9es ${st.pages.filter((p) => p.hidden).length}, en attente ${st.pages.filter((p) => p.status === "loading").length}) \xB7 largeur ${st.stripWidth} \xB7 hauteur ${this.stripHeight}`,
-      `tranches ${st.tiles.length}: ok ${count("done")}, vides ${count("skipped")}, refus ${count("refused")}, erreur ${count("error")}, en cours ${count("working")}, en attente ${count("queued")} \xB7 bulles ${st.regions.length} \xB7 non relettr\xE9es ${st.unresolved} \xB7 ${st.fromCache ? "cache" : `${st.costUsd.toFixed(3)} $`}${st.error ? ` \xB7 ERREUR ${st.error.code}: ${st.error.message}` : ""}`
+      `tranches ${st.tiles.length}: ok ${count2("done")}, vides ${count2("skipped")}, refus ${count2("refused")}, erreur ${count2("error")}, en cours ${count2("working")}, en attente ${count2("queued")} \xB7 bulles ${st.regions.length} \xB7 non relettr\xE9es ${st.unresolved} \xB7 ${st.fromCache ? "cache" : `${st.costUsd.toFixed(3)} $`}${st.error ? ` \xB7 ERREUR ${st.error.code}: ${st.error.message}` : ""}`
     ];
     const indices = [.../* @__PURE__ */ new Set([...st.tiles.map((_, i) => i), ...this.diag.keys()])].sort((a, b) => a - b);
     for (const i of indices) {
@@ -29312,13 +29765,13 @@ function sameLettering(en, fr) {
   const a = letters(en);
   return a === letters(fr) && (a.length > 0 || fr.trim().length > 0);
 }
-function artUnder(img, rect, colors, text) {
+function artUnder(img, rect, colors, text2) {
   const r = clampRect(rect, img.width, img.height);
   let n = 0;
   let art = 0;
   for (let y = r.y; y < r.y + r.h; y += 2) {
     for (let x = r.x; x < r.x + r.w; x += 2) {
-      if (x >= text.x - 1 && x <= text.x + text.w && y >= text.y - 1 && y <= text.y + text.h) continue;
+      if (x >= text2.x - 1 && x <= text2.x + text2.w && y >= text2.y - 1 && y <= text2.y + text2.h) continue;
       const i = (y * img.width + x) * 4;
       const c = [img.data[i], img.data[i + 1], img.data[i + 2]];
       n++;
@@ -29329,11 +29782,11 @@ function artUnder(img, rect, colors, text) {
 }
 var WIDE = /[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
 function largestOriginalSize(t, font) {
-  const text = t.en.trim();
-  if (!text || t.box.w < 4 || t.box.h < 4) return 0;
+  const text2 = t.en.trim();
+  if (!text2 || t.box.w < 4 || t.box.h < 4) return 0;
   let narrow = "";
   let wide = 0;
-  for (const ch of text) {
+  for (const ch of text2) {
     if (WIDE.test(ch)) wide++;
     else narrow += ch;
   }
@@ -29440,7 +29893,7 @@ var READER_CONCURRENCY = 48;
 var AHEAD_CONCURRENCY = 24;
 var IDLE_MS = 30 * 6e4;
 function runId(url, s, french = false) {
-  return (0, import_node_crypto.createHash)("sha256").update(`${url}|${s.model}|${s.keepSfx}|${s.hideCredits}|${french}`).digest("hex").slice(0, 24);
+  return (0, import_node_crypto2.createHash)("sha256").update(`${url}|${s.model}|${s.keepSfx}|${s.hideCredits}|${french}`).digest("hex").slice(0, 24);
 }
 var Runner = class {
   constructor(deps) {
@@ -29542,7 +29995,7 @@ var Runner = class {
         run.state = s;
         this.bump(run);
       },
-      hash: async (s) => (0, import_node_crypto.createHash)("sha256").update(s).digest("hex")
+      hash: async (s) => (0, import_node_crypto2.createHash)("sha256").update(s).digest("hex")
     });
     run.job = job;
     run.state = job.state;
@@ -29554,9 +30007,9 @@ var Runner = class {
     });
   }
   /** The chapters after `run`, one link after the other, translated ahead. */
-  async ahead(from, req, count) {
+  async ahead(from, req, count2) {
     let prev = from;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count2; i++) {
       const next = prev.source?.nextUrl;
       if (!next) return;
       const run = this.open(next, { settings: req.settings, apiKey: req.apiKey }, 1);
@@ -29587,11 +30040,11 @@ function samePages(a, b) {
 }
 
 // src/store.ts
-var import_node_crypto2 = require("node:crypto");
+var import_node_crypto3 = require("node:crypto");
 var import_node_fs = require("node:fs");
 var import_promises = require("node:fs/promises");
 var import_node_path2 = require("node:path");
-var name = (key) => `${(0, import_node_crypto2.createHash)("sha256").update(key).digest("hex").slice(0, 40)}.json`;
+var name = (key) => `${(0, import_node_crypto3.createHash)("sha256").update(key).digest("hex").slice(0, 40)}.json`;
 var DiskCache = class {
   constructor(dir, maxBytes = 2e9) {
     this.dir = dir;
@@ -29636,7 +30089,7 @@ var DiskGlossary = class {
 };
 
 // src/main.ts
-var VERSION2 = "1.0.0";
+var VERSION2 = "1.1.0";
 var PORT = Number(process.env.PORT || 8080);
 var TOKEN = process.env.BULLE_TOKEN || "";
 var DATA = process.env.DATA_DIR || "/data";
@@ -29645,19 +30098,49 @@ if (TOKEN.length < 16) {
   console.error("BULLE_TOKEN manquant ou trop court (16 caract\xE8res au moins).");
   process.exit(1);
 }
+var catalog = new Catalog({
+  url: (process.env.SUWAYOMI_URL || "http://suwayomi:4567").replace(/\/+$/, ""),
+  token: TOKEN,
+  extensions: listEnv(process.env.CATALOG_EXTENSIONS),
+  repos: listEnv(process.env.EXTENSION_REPOS)
+});
+catalog.start();
+var lastHost = process.env.BULLE_HOST || "";
+function ownCatalog(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!u.pathname.startsWith("/v1/catalog/")) return null;
+  if (u.host !== lastHost && u.host !== process.env.BULLE_HOST) return null;
+  return { u, ctx: { base: `${u.protocol}//${u.host}`, host: u.host, bearer: true } };
+}
 async function timed(url, init, ms) {
   return fetch(url, { ...init, redirect: "follow", signal: AbortSignal.timeout(ms) });
 }
 var http = {
   async get(url, headers = {}) {
+    const own = ownCatalog(url);
+    if (own) {
+      const r = await catalog.handle(own.u.pathname, own.u.searchParams, own.ctx);
+      return { status: r.status, url, text: "json" in r ? JSON.stringify(r.json) : "" };
+    }
     const res = await timed(url, { headers: { ...HTML_HEADERS, ...headers } }, 25e3);
     return { status: res.status, url: res.url || url, text: await res.text() };
   }
 };
 async function fetchImage(url, headers) {
+  const own = ownCatalog(url);
   let last;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
+      if (own) {
+        const r = await catalog.handle(own.u.pathname, own.u.searchParams, own.ctx);
+        if ("body" in r) return r.body;
+        throw new Error(r.json.error?.message || `HTTP ${r.status}`);
+      }
       const res = await timed(url, { headers: { "User-Agent": HTML_HEADERS["User-Agent"], ...headers } }, 3e4);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
@@ -29683,6 +30166,11 @@ function send(req, res, status, body) {
   res.writeHead(status, { ...CORS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...gzip ? { "content-encoding": "gzip" } : {} });
   res.end(gzip ? (0, import_node_zlib.gzipSync)(json) : json);
 }
+function sendCatalog(req, res, r) {
+  if ("json" in r) return send(req, res, r.status, r.json);
+  res.writeHead(r.status, { ...CORS, "content-type": r.type, "content-length": r.body.length, "cache-control": r.cache });
+  res.end(r.body);
+}
 async function readJson(req) {
   const chunks = [];
   let size = 0;
@@ -29696,7 +30184,7 @@ async function readJson(req) {
 function authorized(req) {
   const got = Buffer.from(String(req.headers.authorization ?? "").replace(/^Bearer\s+/i, ""));
   const want = Buffer.from(TOKEN);
-  return got.length === want.length && (0, import_node_crypto3.timingSafeEqual)(got, want);
+  return got.length === want.length && (0, import_node_crypto4.timingSafeEqual)(got, want);
 }
 function settingsOf(raw) {
   const s = raw && typeof raw === "object" ? raw : {};
@@ -29712,7 +30200,17 @@ async function route(req, res) {
   }
   if (req.method === "GET" && u.pathname === "/health") return send(req, res, 200, { ok: true, version: VERSION2 });
   if (!u.pathname.startsWith("/v1/")) return send(req, res, 404, { error: { message: "Introuvable", code: "not_found" } });
+  const host = String(req.headers.host ?? "");
+  if (u.pathname.startsWith("/v1/catalog/")) {
+    if (req.method !== "GET") return send(req, res, 405, { error: { message: "M\xE9thode non prise en charge", code: "method" } });
+    const bearer = authorized(req);
+    const proto = String(req.headers["x-forwarded-proto"] ?? "http").split(",")[0].trim();
+    const reply = await catalog.handle(u.pathname, u.searchParams, { base: `${proto}://${host}`, host, bearer });
+    if (host && reply.status !== 401) lastHost = host;
+    return sendCatalog(req, res, reply);
+  }
   if (!authorized(req)) return send(req, res, 401, { error: { message: "Code du serveur incorrect.", code: "auth" } });
+  if (host) lastHost = host;
   if (req.method === "POST" && u.pathname === "/v1/chapters") {
     const apiKey = String(req.headers["x-claude-key"] ?? "");
     if (!apiKey) return send(req, res, 400, { error: { message: "Ajoute ta cl\xE9 API Claude dans les r\xE9glages.", code: "auth" } });
