@@ -21045,13 +21045,17 @@ var FETCH_MS = 3e4;
 var CHAPTERS_TTL = 10 * 6e4;
 var PAGES_TTL = 60 * 6e4;
 var CatalogError = class extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, detail) {
     super(message);
     this.status = status;
     this.code = code;
+    this.detail = detail;
     this.name = "CatalogError";
   }
 };
+function why(e) {
+  return e instanceof CatalogError && e.detail || e?.message || String(e);
+}
 var UNAVAILABLE = "Le catalogue n\u2019est pas disponible sur ce serveur pour l\u2019instant (Suwayomi ne r\xE9pond pas). R\xE9essaie dans quelques minutes.";
 var NOT_FOUND = "Introuvable dans le catalogue : refais la recherche.";
 function rawMessage(m) {
@@ -21061,11 +21065,11 @@ function rawMessage(m) {
 }
 function sourceError(raw) {
   if (/cloudflare|cf_clearance|captcha|just a moment/i.test(raw)) {
-    return new CatalogError(502, "source", "Ce site est prot\xE9g\xE9 par Cloudflare et refuse le serveur pour l\u2019instant. Essaie une autre source.");
+    return new CatalogError(502, "source", "Ce site est prot\xE9g\xE9 par Cloudflare et refuse le serveur pour l\u2019instant. Essaie une autre source.", raw);
   }
-  if (/collection is empty|wrongly returned a null/i.test(raw)) return new CatalogError(404, "not_found", NOT_FOUND);
-  if (/timeout|timed out/i.test(raw)) return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.");
-  return new CatalogError(502, "source", "Ce site ne r\xE9pond pas correctement pour l\u2019instant. Essaie une autre source.");
+  if (/collection is empty|wrongly returned a null/i.test(raw)) return new CatalogError(404, "not_found", NOT_FOUND, raw);
+  if (/timeout|timed out/i.test(raw)) return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.", raw);
+  return new CatalogError(502, "source", "Ce site ne r\xE9pond pas correctement pour l\u2019instant. Essaie une autre source.", raw);
 }
 var STATUS = {
   ONGOING: "En cours",
@@ -21116,6 +21120,15 @@ var Catalog = class {
   chapters = new Ttl(CHAPTERS_TTL);
   pages = new Ttl(PAGES_TTL, 2e3);
   stopped = false;
+  daily;
+  /** Suwayomi's version as last logged (said again only when it changes). */
+  suwayomi;
+  /**
+   * A configured store address → the index Suwayomi keeps it under, once added. A legacy or alias
+   * address (index.min.json, repo.json, github.com/…/raw/…) is kept under another one: without
+   * this, every run would add it again.
+   */
+  storeOf = /* @__PURE__ */ new Map();
   // ---- signed links ----
   sign(path4) {
     return (0, import_node_crypto.createHmac)("sha256", this.opts.token).update(path4).digest("base64url").slice(0, 22);
@@ -21145,9 +21158,9 @@ var Catalog = class {
     } catch (e) {
       throw this.networkError(e);
     }
-    if (!res.ok) throw new CatalogError(503, "unavailable", UNAVAILABLE);
+    if (!res.ok) throw new CatalogError(503, "unavailable", UNAVAILABLE, `Suwayomi a r\xE9pondu HTTP ${res.status}`);
     const body = await res.json().catch(() => null);
-    if (!body) throw new CatalogError(503, "unavailable", UNAVAILABLE);
+    if (!body) throw new CatalogError(503, "unavailable", UNAVAILABLE, "r\xE9ponse illisible de Suwayomi");
     if (body.errors?.length) {
       const raw = rawMessage(body.errors[0].message);
       this.log(`catalogue: ${raw}`);
@@ -21173,12 +21186,15 @@ var Catalog = class {
   /** Our own call ran out of time: the site is slow; anything else: Suwayomi is not there. */
   networkError(e) {
     if (e?.name === "TimeoutError" || e?.name === "AbortError") {
-      return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.");
+      return new CatalogError(502, "source", "Ce site met trop de temps \xE0 r\xE9pondre. R\xE9essaie dans un moment ou essaie une autre source.", "Suwayomi n\u2019a pas r\xE9pondu \xE0 temps");
     }
-    return new CatalogError(503, "unavailable", UNAVAILABLE);
+    return new CatalogError(503, "unavailable", UNAVAILABLE, "Suwayomi ne r\xE9pond pas");
   }
-  // ---- first start: extension list and extensions ----
-  /** In the background until Suwayomi answers and the extensions are there; again once a day (updates). */
+  // ---- first start: extension store and extensions ----
+  /**
+   * In the background until Suwayomi answers and the extensions are there; again once a day
+   * (updates). Each failed try waits longer: 5 s at first, 5 minutes at most.
+   */
   start() {
     let busy = false;
     const run = async () => {
@@ -21190,7 +21206,7 @@ var Catalog = class {
           await this.bootstrap();
           break;
         } catch (e) {
-          this.log(`catalogue: pas encore pr\xEAt (${e.message})`);
+          this.log(`catalogue: pas encore pr\xEAt (${why(e)})`);
           await new Promise((r) => setTimeout(r, wait));
           wait = Math.min(wait * 2, 5 * 6e4);
         }
@@ -21198,40 +21214,104 @@ var Catalog = class {
       busy = false;
     };
     void run();
-    setInterval(() => void run(), 24 * 36e5);
+    this.daily = setInterval(() => void run(), 24 * 36e5);
   }
   stop() {
     this.stopped = true;
+    clearInterval(this.daily);
   }
+  /**
+   * Adds the extension store when Suwayomi lacks it, then installs the wanted extensions (updates
+   * the installed ones). Throws while that cannot be done yet (Suwayomi starting, its store not
+   * read): start() tries again.
+   */
   async bootstrap() {
-    await this.gql("{ aboutServer { version } }", {}, 1e4);
-    const repos = this.opts.repos?.length ? this.opts.repos : DEFAULT_REPOS;
-    const { settings } = await this.gql("{ settings { extensionRepos } }");
-    const known = settings.extensionRepos ?? [];
-    if (repos.some((r) => !known.includes(r))) {
-      await this.gql("mutation($repos: [String!]!) { setSettings(input: { settings: { extensionRepos: $repos } }) { clientMutationId } }", { repos: [.../* @__PURE__ */ new Set([...known, ...repos])] });
+    const { aboutServer } = await this.gql("{ aboutServer { version } }", {}, 1e4);
+    if (aboutServer.version !== this.suwayomi) {
+      this.suwayomi = aboutServer.version;
+      this.log(`catalogue: Suwayomi ${aboutServer.version}`);
     }
+    const stores = await this.addStores(aboutServer.version);
     const { fetchExtensions } = await this.gql(
       "mutation { fetchExtensions(input: {}) { extensions { pkgName isInstalled hasUpdate } } }",
       {},
       18e4
     );
-    const all = fetchExtensions.extensions;
-    for (const want of this.wanted()) {
+    const all = fetchExtensions.extensions ?? [];
+    const storeNames = stores.map((s) => s.name || s.indexUrl).join(", ") || "aucun";
+    if (!all.length) throw new Error(`la liste des extensions est vide (d\xE9p\xF4ts : ${storeNames})`);
+    const wanted = this.wanted();
+    const found = /* @__PURE__ */ new Map();
+    for (const want of wanted) {
       const ext = all.find((e) => e.pkgName === want || e.pkgName.endsWith(`.${want}`));
-      if (!ext) {
-        this.log(`catalogue: extension ${want} absente du d\xE9p\xF4t, ignor\xE9e`);
+      if (ext) found.set(want, ext);
+    }
+    if (!found.size) throw new Error(`aucune des extensions voulues (${wanted.join(", ")}) parmi les ${all.length} list\xE9es (d\xE9p\xF4ts : ${storeNames})`);
+    this.log(`catalogue: ${all.length} extensions list\xE9es (d\xE9p\xF4ts : ${storeNames}), ${found.size}/${wanted.length} voulues trouv\xE9es : ${[...found.keys()].join(", ")}`);
+    for (const want of wanted) {
+      if (!found.has(want)) this.log(`catalogue: extension ${want} absente du d\xE9p\xF4t, ignor\xE9e`);
+    }
+    let ready = 0;
+    for (const ext of found.values()) {
+      if (ext.isInstalled && !ext.hasUpdate) {
+        ready++;
         continue;
       }
-      if (ext.isInstalled && !ext.hasUpdate) continue;
       const patch = ext.isInstalled ? { update: true } : { install: true };
       try {
         await this.gql("mutation($id: String!, $patch: UpdateExtensionPatchInput!) { updateExtension(input: { id: $id, patch: $patch }) { extension { isInstalled } } }", { id: ext.pkgName, patch }, 12e4);
         this.log(`catalogue: ${ext.pkgName} ${ext.isInstalled ? "mise \xE0 jour" : "install\xE9e"}`);
+        ready++;
       } catch (e) {
-        this.log(`catalogue: ${ext.pkgName} non install\xE9e (${e.message})`);
+        this.log(`catalogue: ${ext.pkgName} ${ext.isInstalled ? "non mise \xE0 jour" : "non install\xE9e"} (${why(e)})`);
+        if (ext.isInstalled) ready++;
       }
     }
+    if (!ready) throw new Error("aucune extension n\u2019a pu \xEAtre install\xE9e");
+    this.log(`catalogue: pr\xEAt, ${ready}/${wanted.length} extensions install\xE9es`);
+  }
+  /**
+   * The stores Suwayomi lists extensions from, ours added when missing. Added with the store
+   * mutation, which reads the store before it answers: the old extensionRepos setting is read in
+   * the background after setSettings answered, and an extension list asked at once came back empty.
+   * A store that cannot be added (a dead address among several) does not keep the others'
+   * extensions out; with no store at all there is nothing to list, and that throws (tried again).
+   */
+  async addStores(version) {
+    const repos = this.opts.repos?.length ? this.opts.repos : DEFAULT_REPOS;
+    let stores;
+    try {
+      stores = [...(await this.gql("{ extensionStores { nodes { indexUrl name } } }")).extensionStores.nodes];
+    } catch (e) {
+      if (/extensionStores.*undefined/i.test(why(e))) {
+        throw new Error(`Suwayomi ${version} ne conna\xEEt pas les d\xE9p\xF4ts d\u2019extensions actuels : il faut Suwayomi 2.3 ou plus r\xE9cent (./install.sh le met \xE0 jour)`);
+      }
+      throw e;
+    }
+    const failed = [];
+    for (const url of repos) {
+      if (stores.some((s) => s.indexUrl === url || s.indexUrl === this.storeOf.get(url))) continue;
+      let added;
+      try {
+        const { addExtensionStore } = await this.gql(
+          "mutation($url: String!) { addExtensionStore(input: { indexUrl: $url }) { extensionStore { indexUrl name } } }",
+          { url },
+          12e4
+        );
+        added = addExtensionStore.extensionStore;
+      } catch (e) {
+        failed.push(`d\xE9p\xF4t d\u2019extensions ${url} non ajout\xE9 (${why(e)})`);
+        continue;
+      }
+      this.storeOf.set(url, added.indexUrl);
+      if (!stores.some((s) => s.indexUrl === added.indexUrl)) {
+        stores.push(added);
+        this.log(`catalogue: d\xE9p\xF4t d\u2019extensions ajout\xE9 : ${added.name || added.indexUrl} (${url})`);
+      }
+    }
+    if (!stores.length) throw new Error(failed.join(" ; "));
+    for (const f of failed) this.log(`catalogue: ${f}`);
+    return stores;
   }
   // ---- routes ----
   /** Answers a /v1/catalog/ request; errors become { error: { message, code } }. */
@@ -30089,7 +30169,7 @@ var DiskGlossary = class {
 };
 
 // src/main.ts
-var VERSION2 = "1.1.0";
+var VERSION2 = "1.1.1";
 var PORT = Number(process.env.PORT || 8080);
 var TOKEN = process.env.BULLE_TOKEN || "";
 var DATA = process.env.DATA_DIR || "/data";

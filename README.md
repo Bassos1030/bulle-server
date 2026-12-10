@@ -24,9 +24,11 @@ l’adresse et le code à saisir dans l’app (Réglages → Serveur Bulle).
 Avec ton domaine (un enregistrement A vers la machine) : `BULLE_HOST=bulle.mondomaine.fr ./install.sh`.
 
 Le catalogue est prêt quelques minutes après le démarrage (il installe ses sources : MangaDex,
-Scan-Manga, Sushi-Scan…). Les sites protégés par Cloudflare (Japscan…) demandent 2 Go de mémoire :
-le script les ouvre seulement si la machine les a (`CLOUDFLARE=1 ./install.sh` pour forcer,
-`CLOUDFLARE=0` pour ne pas les ouvrir).
+Scan-Manga, Sushi-Scan…). Où il en est, dans `bulle-server` :
+`sudo docker compose logs bulle | grep catalogue` (il est prêt à la ligne « catalogue: prêt »).
+Les sites protégés par Cloudflare (Japscan…) demandent 2 Go de mémoire : le script les ouvre
+seulement si la machine les a (`CLOUDFLARE=1 ./install.sh` pour forcer, `CLOUDFLARE=0` pour ne
+pas les ouvrir).
 
 ## Mettre à jour
 
