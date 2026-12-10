@@ -7,6 +7,8 @@ services:
       PORT: "8080"
       DATA_DIR: /data
       SUWAYOMI_URL: http://suwayomi:4567
+      # The catalogue's sites (Tachiyomi extensions): empty = the default list; see README.md.
+      CATALOG_EXTENSIONS: "${CATALOG_EXTENSIONS:-}"
     volumes:
       - bulle-data:/data
     expose:

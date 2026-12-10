@@ -87,9 +87,10 @@ for _ in $(seq 1 60); do
     say "Serveur Bulle prêt."
     echo "Adresse : https://$BULLE_HOST"
     echo "Code    : $BULLE_TOKEN"
-    echo "Le catalogue (« Rechercher un manga ») sera prêt dans quelques minutes, le temps d’installer ses sources."
+    echo "Le catalogue (« Rechercher un manga ») sera prêt dans quelques minutes, le temps d’installer ses sources"
+    echo "(où il en est : sudo docker compose logs bulle | grep catalogue)."
     if [ "$cloudflare" != 1 ]; then
-      echo "Note : les sites protégés par Cloudflare (Japscan…) restent fermés au catalogue : il faut 2 Go de"
+      echo "Note : les sites protégés par Cloudflare (Japscan, AstralManga, Kagane…) restent fermés au catalogue : il faut 2 Go de"
       echo "mémoire pour eux. MangaDex et les autres sources marchent. Pour les ouvrir quand même : CLOUDFLARE=1 ./install.sh"
     fi
     exit 0

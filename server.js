@@ -20954,6 +20954,7 @@ var ExtractionError = class extends Error {
     this.name = "ExtractionError";
   }
 };
+var BOT_WALL = "Le site demande une v\xE9rification navigateur.";
 function looksLikeBotWall(status, html) {
   if (status === 403 || status === 503 || status === 429) return true;
   return /cf-browser-verification|Just a moment\.\.\.|cf_chl_|ddos-guard|Checking your browser|Enable JavaScript and cookies to continue/i.test(
@@ -21039,8 +21040,83 @@ function costUsd(model, usage, fast = false, refusalCategory, batch = false) {
 // src/catalog.ts
 var import_node_crypto = require("node:crypto");
 var DEFAULT_REPOS = ["https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"];
-var DEFAULT_EXTENSIONS = ["all.mangadex", "fr.scanmanga", "fr.sushiscan", "fr.japscan", "fr.mangasoriginesfr", "fr.poseidonscans", "en.asurascans"];
-var SEARCH_MS = 2e4;
+var DEFAULT_EXTENSIONS = [
+  // In French (all.*: their English source too).
+  "all.mangadex",
+  "fr.sushiscan",
+  "fr.animesama",
+  "all.mangafire",
+  "fr.mangakawaii",
+  "fr.japscan",
+  "fr.mangasoriginesfr",
+  "fr.poseidonscans",
+  "fr.mangamoins",
+  "all.niadd",
+  "fr.scantradunion",
+  "fr.astralmanga",
+  "fr.blossomscans",
+  "fr.bigsolo",
+  "fr.banchanscan",
+  "fr.yureiscan",
+  "fr.fmteam",
+  "fr.lesporoiniens",
+  "fr.lanortrad",
+  "fr.bdplus",
+  "fr.furyosquad",
+  "fr.scanr",
+  "fr.aralosbd",
+  "fr.dassouscan",
+  "fr.mangacorporation",
+  "fr.comicstracker",
+  "all.mangaplus",
+  "all.mangamillion",
+  "all.webcomics",
+  "all.mangatoon",
+  "all.mangaclub",
+  "all.kagane",
+  "all.onisaga",
+  // In English.
+  "en.asurascans",
+  "en.weebcentral",
+  "en.flamecomics",
+  "en.mangapill",
+  "en.mangabuddy",
+  "en.mangakakalot",
+  "en.mangafox",
+  "en.mangago",
+  "en.mangakatana",
+  "en.mangatown",
+  "en.tcbscans",
+  "en.drakescans",
+  "en.atsumaru",
+  "en.mangademon",
+  "en.bbato",
+  "all.mangataro"
+];
+var CLOUDFLARE_EXTENSIONS = ["fr.japscan", "fr.mangamoins", "fr.astralmanga", "fr.blossomscans", "fr.bigsolo", "fr.banchanscan", "fr.yureiscan", "all.kagane", "all.onisaga"];
+var RETIRED_EXTENSIONS = ["fr.scanmanga"];
+var isExtension = (pkgName, want) => pkgName === want || pkgName.endsWith(`.${want}`);
+function wantedExtensions(spec, flare) {
+  const own = (spec ?? []).filter((e) => !/^[+-]/.test(e));
+  const add = (spec ?? []).filter((e) => e.startsWith("+")).map((e) => e.slice(1).trim());
+  const drop = new Set((spec ?? []).filter((e) => e.startsWith("-")).map((e) => e.slice(1).trim()));
+  const base = own.length ? own : DEFAULT_EXTENSIONS.filter((e) => flare || !CLOUDFLARE_EXTENSIONS.includes(e));
+  return [.../* @__PURE__ */ new Set([...base, ...add])].filter((e) => e && !drop.has(e));
+}
+function named(spec) {
+  return new Set((spec ?? []).filter((e) => !e.startsWith("-")).map((e) => e.replace(/^\+/, "").trim()));
+}
+function cloudflareOnly(spec) {
+  const own = named(spec);
+  return wantedExtensions(spec, true).filter((e) => CLOUDFLARE_EXTENSIONS.includes(e) && !own.has(e));
+}
+function unlistedExtensions(spec, flare) {
+  const own = named(spec);
+  const drop = (spec ?? []).filter((e) => e.startsWith("-")).map((e) => e.slice(1).trim()).filter(Boolean);
+  const replaced = (spec ?? []).some((e) => !/^[+-]/.test(e)) ? DEFAULT_EXTENSIONS.filter((e) => !own.has(e)) : [];
+  return [.../* @__PURE__ */ new Set([...RETIRED_EXTENSIONS.filter((e) => !own.has(e)), ...drop, ...replaced, ...flare === false ? cloudflareOnly(spec) : []])];
+}
+var SEARCH_MS = 15e3;
 var FETCH_MS = 3e4;
 var CHAPTERS_TTL = 10 * 6e4;
 var PAGES_TTL = 60 * 6e4;
@@ -21240,35 +21316,78 @@ var Catalog = class {
     const all = fetchExtensions.extensions ?? [];
     const storeNames = stores.map((s) => s.name || s.indexUrl).join(", ") || "aucun";
     if (!all.length) throw new Error(`la liste des extensions est vide (d\xE9p\xF4ts : ${storeNames})`);
-    const wanted = this.wanted();
+    const flare = await this.flareSolverr();
+    const wanted = wantedExtensions(this.opts.extensions, flare !== false);
     const found = /* @__PURE__ */ new Map();
     for (const want of wanted) {
-      const ext = all.find((e) => e.pkgName === want || e.pkgName.endsWith(`.${want}`));
+      const ext = all.find((e) => isExtension(e.pkgName, want));
       if (ext) found.set(want, ext);
     }
     if (!found.size) throw new Error(`aucune des extensions voulues (${wanted.join(", ")}) parmi les ${all.length} list\xE9es (d\xE9p\xF4ts : ${storeNames})`);
-    this.log(`catalogue: ${all.length} extensions list\xE9es (d\xE9p\xF4ts : ${storeNames}), ${found.size}/${wanted.length} voulues trouv\xE9es : ${[...found.keys()].join(", ")}`);
+    this.log(`catalogue: ${all.length} extensions list\xE9es (d\xE9p\xF4ts : ${storeNames}), ${found.size}/${wanted.length} voulues trouv\xE9es`);
     for (const want of wanted) {
       if (!found.has(want)) this.log(`catalogue: extension ${want} absente du d\xE9p\xF4t, ignor\xE9e`);
     }
-    let ready = 0;
-    for (const ext of found.values()) {
-      if (ext.isInstalled && !ext.hasUpdate) {
+    if (flare === false) {
+      const waiting = cloudflareOnly(this.opts.extensions);
+      if (waiting.length) {
+        this.log(`catalogue: FlareSolverr est d\xE9sactiv\xE9 : ${waiting.length} sites prot\xE9g\xE9s par Cloudflare attendent (${waiting.join(", ")}). Ils s\u2019installent avec CLOUDFLARE=1 ./install.sh (2 Go de m\xE9moire)`);
+      }
+    }
+    const todo = [...found].filter(([, e]) => !e.isInstalled || e.hasUpdate);
+    let ready = found.size - todo.length;
+    const installs = todo.filter(([, e]) => !e.isInstalled).length;
+    if (todo.length) {
+      const parts = [installs ? `${installs} \xE0 installer` : "", todo.length - installs ? `${todo.length - installs} \xE0 mettre \xE0 jour` : ""].filter(Boolean);
+      this.log(`catalogue: ${parts.join(", ")}, une \xE0 la fois`);
+    }
+    const failed = [];
+    for (const [i, [name2, ext]] of todo.entries()) {
+      if (this.stopped) return;
+      const error = await this.install(ext);
+      if (!error) {
+        this.log(`catalogue: ${name2} ${ext.isInstalled ? "mise \xE0 jour" : "install\xE9e"} (${i + 1}/${todo.length})`);
+        ready++;
+      } else {
+        this.log(`catalogue: ${name2} ${ext.isInstalled ? "non mise \xE0 jour" : "non install\xE9e"} (${error}) : nouvel essai \xE0 la fin`);
+        failed.push([name2, ext]);
+      }
+    }
+    const left = [];
+    for (const [name2, ext] of failed) {
+      if (this.stopped) return;
+      const error = await this.install(ext);
+      if (!error) {
+        this.log(`catalogue: ${name2} ${ext.isInstalled ? "mise \xE0 jour" : "install\xE9e"} au second essai`);
         ready++;
         continue;
       }
-      const patch = ext.isInstalled ? { update: true } : { install: true };
-      try {
-        await this.gql("mutation($id: String!, $patch: UpdateExtensionPatchInput!) { updateExtension(input: { id: $id, patch: $patch }) { extension { isInstalled } } }", { id: ext.pkgName, patch }, 12e4);
-        this.log(`catalogue: ${ext.pkgName} ${ext.isInstalled ? "mise \xE0 jour" : "install\xE9e"}`);
-        ready++;
-      } catch (e) {
-        this.log(`catalogue: ${ext.pkgName} ${ext.isInstalled ? "non mise \xE0 jour" : "non install\xE9e"} (${why(e)})`);
-        if (ext.isInstalled) ready++;
-      }
+      if (ext.isInstalled) ready++;
+      left.push(name2);
+      this.log(`catalogue: ${name2} toujours ${ext.isInstalled ? "non mise \xE0 jour" : "non install\xE9e"} (${error}) : nouvel essai demain`);
     }
     if (!ready) throw new Error("aucune extension n\u2019a pu \xEAtre install\xE9e");
-    this.log(`catalogue: pr\xEAt, ${ready}/${wanted.length} extensions install\xE9es`);
+    this.log(`catalogue: pr\xEAt, ${ready}/${wanted.length} extensions install\xE9es${left.length ? ` (en attente : ${left.join(", ")})` : ""}`);
+  }
+  /** Installs (or updates) one extension: its error in a few words, or null. */
+  async install(ext) {
+    const patch = ext.isInstalled ? { update: true } : { install: true };
+    try {
+      await this.gql("mutation($id: String!, $patch: UpdateExtensionPatchInput!) { updateExtension(input: { id: $id, patch: $patch }) { extension { isInstalled } } }", { id: ext.pkgName, patch }, 12e4);
+      return null;
+    } catch (e) {
+      return why(e);
+    }
+  }
+  /** Suwayomi passes Cloudflare's check with FlareSolverr (its setting); undefined when it cannot say. */
+  async flareSolverr() {
+    try {
+      const { settings } = await this.gql("{ settings { flareSolverrEnabled } }", {}, 1e4);
+      const on = settings?.flareSolverrEnabled;
+      return typeof on === "boolean" ? on : void 0;
+    } catch {
+      return void 0;
+    }
   }
   /**
    * The stores Suwayomi lists extensions from, ours added when missing. Added with the store
@@ -21347,19 +21466,24 @@ var Catalog = class {
     const body = await this.image(path4);
     return { status: 200, body, type: imageType(body), cache: "private, max-age=86400" };
   }
-  /** The wanted extensions' order (MangaDex first: no Cloudflare); others after. */
+  /** The wanted extensions' order (French first, the biggest libraries first); others after. */
   rank(s) {
     const pkg = s.extension?.pkgName ?? "";
-    const i = this.wanted().findIndex((w) => pkg === w || pkg.endsWith(`.${w}`));
+    const i = wantedExtensions(this.opts.extensions, true).findIndex((w) => isExtension(pkg, w));
     return i < 0 ? 999 : i;
   }
-  wanted() {
-    return this.opts.extensions?.length ? this.opts.extensions : DEFAULT_EXTENSIONS;
-  }
-  /** Installed sources in French or English (an extension's "all" source only when it has neither). */
+  /**
+   * Installed sources in French or English (an extension's "all" source only when it has neither).
+   * Left out: the default sites behind Cloudflare while FlareSolverr is off and the retired
+   * defaults (they could only fail), those CATALOG_EXTENSIONS takes out.
+   */
   async sources() {
-    const { sources } = await this.gql("{ sources { nodes { id name lang extension { pkgName } } } }");
-    const nodes = sources.nodes.filter((s) => s.id !== "0");
+    const [{ sources }, flare] = await Promise.all([
+      this.gql("{ sources { nodes { id name lang extension { pkgName } } } }"),
+      this.flareSolverr()
+    ]);
+    const unlisted = unlistedExtensions(this.opts.extensions, flare);
+    const nodes = sources.nodes.filter((s) => s.id !== "0" && !unlisted.some((w) => isExtension(s.extension?.pkgName ?? "", w)));
     const perLang = new Set(nodes.filter((s) => s.lang === "fr" || s.lang === "en").map((s) => s.extension?.pkgName));
     return nodes.filter((s) => s.lang === "fr" || s.lang === "en" || s.lang === "all" && !perLang.has(s.extension?.pkgName)).sort((a, b) => LANG_RANK[a.lang] - LANG_RANK[b.lang] || this.rank(a) - this.rank(b) || a.name.localeCompare(b.name)).map((s) => ({ id: s.id, name: s.name, lang: s.lang }));
   }
@@ -24416,8 +24540,8 @@ function hintedNumber(text2) {
   return found;
 }
 function findChapterNumberInText(text2) {
-  const named = new RegExp(String.raw`(?:chapter|chapitre|chap\.?|ch\.?|[eé]pisode|ep\.?)\s*(?:#|n°)?\s*${NUMBER}`, "i").exec(text2);
-  if (named) return { value: toNumber(named[1]), index: named.index, named: true };
+  const named2 = new RegExp(String.raw`(?:chapter|chapitre|chap\.?|ch\.?|[eé]pisode|ep\.?)\s*(?:#|n°)?\s*${NUMBER}`, "i").exec(text2);
+  if (named2) return { value: toNumber(named2[1]), index: named2.index, named: true };
   return hintedNumber(text2);
 }
 function chapterNumberFromText(text2) {
@@ -25337,7 +25461,7 @@ async function resolveChapter(input, http2) {
     throw new ExtractionError(`Le site est hors ligne pour le moment (erreur ${res.status}). R\xE9essaie plus tard.`, false, res.status);
   }
   if (looksLikeBotWall(res.status, res.text)) {
-    throw new ExtractionError("Le site demande une v\xE9rification navigateur.", true, res.status);
+    throw new ExtractionError(BOT_WALL, true, res.status);
   }
   if (res.status >= 400) {
     throw new ExtractionError(`Le site a r\xE9pondu ${res.status}.`, true, res.status);
@@ -30169,7 +30293,7 @@ var DiskGlossary = class {
 };
 
 // src/main.ts
-var VERSION2 = "1.1.1";
+var VERSION2 = "1.2.0";
 var PORT = Number(process.env.PORT || 8080);
 var TOKEN = process.env.BULLE_TOKEN || "";
 var DATA = process.env.DATA_DIR || "/data";
